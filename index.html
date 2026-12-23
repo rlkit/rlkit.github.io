@@ -10,19 +10,19 @@
 <meta property="og:site_name" content="rlkit">
 <meta property="og:url" content="https://rlkit.github.io/">
 <meta property="og:title" content="rlkit — Train models for the real world">
-<meta property="og:description" content="A kit for training models to work in the real world: simulated RL environments for training and safety evaluations.">
+<meta property="og:description" content="A kit for training models to work in the real world: simulated RL environments for training and model evaluations.">
 <meta property="og:image" content="https://rlkit.github.io/assets/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and safety evaluations.">
+<meta property="og:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and model evaluations.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="rlkit — Train models for the real world">
-<meta name="twitter:description" content="A kit for training models to work in the real world: simulated RL environments for training and safety evaluations.">
+<meta name="twitter:description" content="A kit for training models to work in the real world: simulated RL environments for training and model evaluations.">
 <meta name="twitter:image" content="https://rlkit.github.io/assets/og.png">
-<meta name="twitter:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and safety evaluations.">
+<meta name="twitter:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and model evaluations.">
 <title>rlkit — A kit for training models to work in the real world</title>
-<meta name="description" content="rlkit is a kit for training models to work in the real world: designed, simulated reinforcement learning environments and safety evaluations for LLMs, VLMs, VLAs and MLP-style robot policies.">
+<meta name="description" content="rlkit is a kit for training models to work in the real world: designed, simulated reinforcement learning environments and model evaluations for LLMs, VLMs, VLAs and MLP-style robot policies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -179,17 +179,36 @@
   .models strong { display: block; font: 600 24px var(--mono); letter-spacing: -0.03em; margin-bottom: 6px; }
   .models span { font-size: 15px; color: var(--muted); }
 
-  .person { display: flex; align-items: center; gap: 18px; max-width: 420px; }
+  .person { display: flex; align-items: center; gap: 18px; }
   .person h3 { margin-bottom: 4px; }
   .avatar {
     flex: none; width: 76px; height: 76px; border-radius: 50%;
-    object-fit: cover; object-position: 50% 22%;
+    overflow: hidden;
     border: 2px solid #fff;
     box-shadow: 0 0 0 2px var(--accent);
+  }
+  .avatar img {
+    display: block; width: 100%; height: 100%; object-fit: cover;
+    transform: scale(var(--z, 1)); transform-origin: var(--o, 50% 50%);
   }
   .plinks { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
   .plinks a { color: var(--accent); text-decoration: none; }
   .plinks a:hover { text-decoration: underline; }
+
+  .pubs { display: grid; gap: 18px; }
+  .pub { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); overflow: hidden; transition: transform 0.25s, border-color 0.25s; }
+  .pub:hover { transform: translateY(-4px); border-color: rgba(56, 80, 240, 0.45); }
+  .pub-img { display: flex; align-items: center; padding: 22px; background: #fff; border-right: 1px solid var(--line); }
+  .pub-img img { display: block; width: 100%; height: auto; }
+  .pub-body { padding: 28px; }
+  .pub-body h3 a { text-decoration: none; }
+  .pub-body h3 a:hover { color: var(--accent); }
+  .pub-body p { margin: 0 0 12px; color: var(--muted); }
+  .pub-body .pub-authors { font-size: 15px; color: var(--fg); }
+  @media (max-width: 760px) {
+    .pub { grid-template-columns: 1fr; }
+    .pub-img { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
 
   .empty { padding: 56px 24px; text-align: center; color: var(--muted); border-style: dashed; }
   .empty strong { display: block; color: var(--fg); font-size: 21px; margin-bottom: 6px; }
@@ -220,6 +239,7 @@
       <a href="#models">Models</a>
       <a href="#tasks">Tasks</a>
       <a href="#environments">Environments</a>
+      <a href="#publications">Publications</a>
       <a href="#researchers">Researchers</a>
       <a href="https://github.com/rlkit">GitHub</a>
       <a href="https://huggingface.co/rlkit">Hugging Face</a>
@@ -238,7 +258,7 @@
       <span class="w grad">real</span>
       <span class="w grad">world.</span>
     </h1>
-    <p class="lede" data-hero>rlkit is a kit for training models to work in the real world. It builds designed reinforcement learning environments in simulation to train models and evaluate their safety, from language models to robot policies.</p>
+    <p class="lede" data-hero>rlkit is a kit for training models to work in the real world. It builds designed reinforcement learning environments in simulation to train models and evaluate how they perform and how safely they behave, from language models to robot policies.</p>
     <div class="actions" data-hero>
       <a class="btn primary" href="#about">What is rlkit?</a>
       <a class="btn" href="https://github.com/rlkit">GitHub</a>
@@ -261,7 +281,7 @@
     <div data-reveal>
       <p class="eyebrow">About</p>
       <h2>What rlkit is</h2>
-      <p class="body">rlkit is a kit for training models so that they work in the real world. Its reinforcement learning environments are designed on purpose and run in simulation, so a model can be trained, and its behaviour tested for safety, there first.</p>
+      <p class="body">rlkit is a kit for training models so that they work in the real world. Its reinforcement learning environments are designed on purpose and run in simulation, so a model can be trained and evaluated there first.</p>
     </div>
     <div class="grid" data-stagger>
       <div class="panel card">
@@ -276,8 +296,8 @@
       </div>
       <div class="panel card">
         <div class="num">03</div>
-        <h3>Safety evaluations</h3>
-        <p>Evaluations of how safely models behave in those environments, across very different kinds of model.</p>
+        <h3>Model evaluations</h3>
+        <p>Evaluations of how well and how safely models behave in those environments, across very different kinds of model.</p>
       </div>
     </div>
   </section>
@@ -298,7 +318,7 @@
       </div>
       <div class="panel card">
         <div class="num">Evaluate</div>
-        <p>Its behaviour is evaluated for safety.</p>
+        <p>Its behaviour is evaluated, for performance as well as safety.</p>
       </div>
     </div>
     <div class="panel loop" data-reveal>
@@ -364,6 +384,31 @@
     </div>
   </section>
 
+  <section id="publications">
+    <div data-reveal>
+      <p class="eyebrow">Publications</p>
+      <h2>Research from the team</h2>
+    </div>
+    <div class="pubs" data-stagger>
+      <article class="panel pub">
+        <a class="pub-img" href="blog/fast-robot-policies-slow-foundation-models/"><img src="assets/blog/vgrs/fig2-overview.png" alt="Overview diagram of the VGRS framework" width="1774" height="626" loading="lazy"></a>
+        <div class="pub-body">
+          <div class="num">IROS 2026</div>
+          <h3><a href="blog/fast-robot-policies-slow-foundation-models/">Training Fast Robot Policies with Slow Foundation Models</a></h3>
+          <p class="pub-authors">Utsav Singh, Pramit Bhattacharyya, Vinay P. Namboodiri, Amrit Singh Bedi</p>
+          <p>An LLM writes the reward and a VLM diagnoses failed rollouts during training, so the deployed robot policy is a small network running at about 500 Hz.</p>
+          <div class="plinks">
+            <a href="blog/fast-robot-policies-slow-foundation-models/">Blog post</a>
+            <a href="https://arxiv.org/abs/2406.05881">arXiv</a>
+            <a href="assets/papers/2406.05881v7.pdf">PDF</a>
+            <a href="https://doi.org/10.1109/IROS61738.2026.11776734">IEEE Xplore</a>
+            <a href="https://github.com/Utsavz/VGRS">Appendix</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section id="researchers">
     <div data-reveal>
       <p class="eyebrow">Researchers</p>
@@ -371,12 +416,22 @@
     </div>
     <div class="grid" data-stagger>
       <div class="panel card person">
-        <img class="avatar" src="assets/researcher-profiles/avinashreddy.jpeg" alt="Avinash Reddy" width="400" height="400" loading="lazy">
+        <div class="avatar" style="--z:1.5;--o:39% 30%"><img src="assets/researcher-profiles/avinashreddy.jpeg" alt="Avinash Reddy" width="400" height="400" loading="lazy"></div>
         <div>
           <h3>Avinash Reddy</h3>
           <div class="plinks">
             <a href="https://www.linkedin.com/in/avinashreddydev/">LinkedIn</a>
             <a href="https://scholar.google.com/citations?user=IlXEKrcAAAAJ&amp;hl=en">Google Scholar</a>
+          </div>
+        </div>
+      </div>
+      <div class="panel card person">
+        <div class="avatar" style="--z:1.7;--o:41% 24%"><img src="assets/researcher-profiles/utsavsingh.jpeg" alt="Utsav Singh" width="640" height="641" loading="lazy"></div>
+        <div>
+          <h3>Utsav Singh</h3>
+          <div class="plinks">
+            <a href="https://www.linkedin.com/in/utsavz/">LinkedIn</a>
+            <a href="https://scholar.google.com/citations?user=VzkTu6kAAAAJ&amp;hl=en">Google Scholar</a>
           </div>
         </div>
       </div>
