@@ -307,57 +307,6 @@
     </div>
   </section>
 
-  <section id="how">
-    <div data-reveal>
-      <p class="eyebrow">How it works</p>
-      <h2>Design, train, evaluate</h2>
-    </div>
-    <div class="grid" data-stagger>
-      <div class="panel card">
-        <div class="num">Design</div>
-        <p>An environment is designed around the behaviour to be learned and tested.</p>
-      </div>
-      <div class="panel card">
-        <div class="num">Train</div>
-        <p>The model learns by acting in the simulated environment and getting observations and rewards back.</p>
-      </div>
-      <div class="panel card">
-        <div class="num">Evaluate</div>
-        <p>Its behaviour is evaluated, for performance as well as safety.</p>
-      </div>
-    </div>
-    <div class="panel loop" data-reveal>
-      <svg viewBox="0 0 620 190" role="img">
-        <title>A model acts in a simulated environment and receives observations and rewards back</title>
-        <rect class="box" x="30" y="60" width="160" height="70" rx="12"/>
-        <text x="110" y="100" text-anchor="middle">model</text>
-        <rect class="box" x="430" y="60" width="160" height="70" rx="12"/>
-        <text x="510" y="100" text-anchor="middle">simulation</text>
-        <path class="arrow" d="M110 60 V28 H510 V52"/>
-        <path class="head" d="M510 60 l-5 -10 h10 z"/>
-        <text class="lbl" x="310" y="20" text-anchor="middle">action</text>
-        <path class="arrow" d="M510 130 V162 H110 V138"/>
-        <path class="head" d="M110 130 l-5 10 h10 z"/>
-        <text class="lbl" x="310" y="182" text-anchor="middle">observation, reward</text>
-      </svg>
-    </div>
-  </section>
-
-  <section id="environments">
-    <div data-reveal>
-      <p class="eyebrow">Environments</p>
-      <h2>Showcase</h2>
-    </div>
-    <div class="panel empty" data-reveal>
-      <strong>Nothing released yet.</strong>
-      Environments and evaluation results will be shown here as they are released.
-      <div class="links">
-        <a class="btn" href="https://github.com/rlkit">Follow on GitHub</a>
-        <a class="btn" href="https://huggingface.co/rlkit">Follow on Hugging Face</a>
-      </div>
-    </div>
-  </section>
-
   <section id="publications">
     <div data-reveal>
       <p class="eyebrow">Publications</p>
@@ -494,8 +443,6 @@ if (!reduced) {
   animate("#demo .trail", { strokeDashoffset: [1, 0] }, loop);
   animate("#demo .goal", { fillOpacity: [0.12, 0.4] }, { duration: 1.2, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
 
-  // Flowing arrows in the loop diagram
-  animate(".loop .arrow", { strokeDashoffset: [0, -24] }, { duration: 1, repeat: Infinity, ease: "linear" });
 
   // Reveal on scroll
   document.querySelectorAll("[data-reveal]").forEach((el) => {
