@@ -4,8 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/logo.webp" type="image/webp">
-<title>rlkit — Simulated RL environments for safety evaluations</title>
-<meta name="description" content="rlkit builds designed, simulated reinforcement learning environments for safety evaluations of LLMs, VLMs, VLAs and MLP-style robot policies.">
+<link rel="canonical" href="https://rlkit.github.io/">
+<meta name="theme-color" content="#3850f0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rlkit">
+<meta property="og:url" content="https://rlkit.github.io/">
+<meta property="og:title" content="rlkit — Train models for the real world">
+<meta property="og:description" content="A kit for training models to work in the real world: simulated RL environments for training and safety evaluations.">
+<meta property="og:image" content="https://rlkit.github.io/assets/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and safety evaluations.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rlkit — Train models for the real world">
+<meta name="twitter:description" content="A kit for training models to work in the real world: simulated RL environments for training and safety evaluations.">
+<meta name="twitter:image" content="https://rlkit.github.io/assets/og.png">
+<meta name="twitter:image:alt" content="rlkit: Train models for the real world. Simulated RL environments for training and safety evaluations.">
+<title>rlkit — A kit for training models to work in the real world</title>
+<meta name="description" content="rlkit is a kit for training models to work in the real world: designed, simulated reinforcement learning environments and safety evaluations for LLMs, VLMs, VLAs and MLP-style robot policies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -165,10 +182,10 @@
   .person { display: flex; align-items: center; gap: 18px; max-width: 420px; }
   .person h3 { margin-bottom: 4px; }
   .avatar {
-    flex: none; width: 56px; height: 56px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff; font: 600 17px var(--mono);
+    flex: none; width: 76px; height: 76px; border-radius: 50%;
+    object-fit: cover; object-position: 50% 22%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--accent);
   }
   .plinks { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
   .plinks a { color: var(--accent); text-decoration: none; }
@@ -201,6 +218,7 @@
       <a href="#about">About</a>
       <a href="#how">How it works</a>
       <a href="#models">Models</a>
+      <a href="#tasks">Tasks</a>
       <a href="#environments">Environments</a>
       <a href="#researchers">Researchers</a>
       <a href="https://github.com/rlkit">GitHub</a>
@@ -213,13 +231,14 @@
   <div class="hero">
     <div class="pill" data-hero><i></i>Just getting started</div>
     <h1>
-      <span class="w">Simulated</span>
-      <span class="w grad">environments</span>
+      <span class="w">Train</span>
+      <span class="w">models</span>
       <span class="w">for</span>
-      <span class="w grad">safety</span>
-      <span class="w grad">evaluations.</span>
+      <span class="w">the</span>
+      <span class="w grad">real</span>
+      <span class="w grad">world.</span>
     </h1>
-    <p class="lede" data-hero>rlkit builds designed reinforcement learning environments in simulation, and uses them to evaluate the safety of models, from language models to robot policies.</p>
+    <p class="lede" data-hero>rlkit is a kit for training models to work in the real world. It builds designed reinforcement learning environments in simulation to train models and evaluate their safety, from language models to robot policies.</p>
     <div class="actions" data-hero>
       <a class="btn primary" href="#about">What is rlkit?</a>
       <a class="btn" href="https://github.com/rlkit">GitHub</a>
@@ -242,7 +261,7 @@
     <div data-reveal>
       <p class="eyebrow">About</p>
       <h2>What rlkit is</h2>
-      <p class="body">rlkit is a project for building reinforcement learning environments and model evaluations. The environments are designed on purpose and run in simulation, so a model's behaviour can be tested for safety there first.</p>
+      <p class="body">rlkit is a kit for training models so that they work in the real world. Its reinforcement learning environments are designed on purpose and run in simulation, so a model can be trained, and its behaviour tested for safety, there first.</p>
     </div>
     <div class="grid" data-stagger>
       <div class="panel card">
@@ -252,6 +271,11 @@
       </div>
       <div class="panel card">
         <div class="num">02</div>
+        <h3>Training</h3>
+        <p>Models are trained in those environments so that they work in the real world.</p>
+      </div>
+      <div class="panel card">
+        <div class="num">03</div>
         <h3>Safety evaluations</h3>
         <p>Evaluations of how safely models behave in those environments, across very different kinds of model.</p>
       </div>
@@ -261,16 +285,16 @@
   <section id="how">
     <div data-reveal>
       <p class="eyebrow">How it works</p>
-      <h2>Design, simulate, evaluate</h2>
+      <h2>Design, train, evaluate</h2>
     </div>
     <div class="grid" data-stagger>
       <div class="panel card">
         <div class="num">Design</div>
-        <p>An environment is designed around the behaviour to be tested.</p>
+        <p>An environment is designed around the behaviour to be learned and tested.</p>
       </div>
       <div class="panel card">
-        <div class="num">Simulate</div>
-        <p>The model acts in the simulated environment and gets observations and rewards back.</p>
+        <div class="num">Train</div>
+        <p>The model learns by acting in the simulated environment and getting observations and rewards back.</p>
       </div>
       <div class="panel card">
         <div class="num">Evaluate</div>
@@ -307,6 +331,24 @@
     </ul>
   </section>
 
+  <section id="tasks">
+    <div data-reveal>
+      <p class="eyebrow">Tasks</p>
+      <h2>From navigation to arm manipulation</h2>
+      <p class="body">The work spans the range of things a model has to do in the real world.</p>
+    </div>
+    <div class="grid" data-stagger>
+      <div class="panel card">
+        <div class="num">Navigation</div>
+        <p>Moving through a space to reach a goal.</p>
+      </div>
+      <div class="panel card">
+        <div class="num">Arm manipulation</div>
+        <p>Using a robot arm to handle objects.</p>
+      </div>
+    </div>
+  </section>
+
   <section id="environments">
     <div data-reveal>
       <p class="eyebrow">Environments</p>
@@ -329,7 +371,7 @@
     </div>
     <div class="grid" data-stagger>
       <div class="panel card person">
-        <div class="avatar" aria-hidden="true">AR</div>
+        <img class="avatar" src="assets/researcher-profiles/avinashreddy.jpeg" alt="Avinash Reddy" width="400" height="400" loading="lazy">
         <div>
           <h3>Avinash Reddy</h3>
           <div class="plinks">
