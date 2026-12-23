@@ -159,6 +159,8 @@
   h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 8px; }
   .body { font-size: 19px; color: var(--muted); max-width: 38em; margin: 0 0 34px; }
 
+  .body.vision { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.35; color: var(--fg); letter-spacing: -0.015em; margin-bottom: 18px; }
+  section[id] { scroll-margin-top: 60px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
   .card { padding: 28px; transition: transform 0.25s, border-color 0.25s, background 0.25s; }
   .card:hover { transform: translateY(-4px); border-color: rgba(56, 80, 240, 0.45); background: rgba(56, 80, 240, 0.04); }
@@ -195,6 +197,11 @@
   .plinks a { color: var(--accent); text-decoration: none; }
   .plinks a:hover { text-decoration: underline; }
 
+  a.inline { color: var(--accent); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .post-card { display: block; text-decoration: none; max-width: 520px; }
+  .post-card img { display: block; width: 100%; height: 220px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 20px; }
+  .post-card p { margin-bottom: 14px; }
+  .post-card .more { color: var(--accent); font-weight: 600; }
   .pubs { display: grid; gap: 18px; }
   .pub { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); overflow: hidden; transition: transform 0.25s, border-color 0.25s; }
   .pub:hover { transform: translateY(-4px); border-color: rgba(56, 80, 240, 0.45); }
@@ -234,11 +241,7 @@
   <div class="wrap">
     <a class="logo" href="#top" aria-label="rlkit"><img src="assets/logo-transparent.png" alt="rlkit" width="174" height="66"></a>
     <nav>
-      <a href="#about">About</a>
-      <a href="#how">How it works</a>
-      <a href="#models">Models</a>
-      <a href="#tasks">Tasks</a>
-      <a href="#environments">Environments</a>
+      <a href="#research">Research</a>
       <a href="#publications">Publications</a>
       <a href="blog/">Blog</a>
       <a href="#researchers">Researchers</a>
@@ -261,7 +264,7 @@
     </h1>
     <p class="lede" data-hero>rlkit is a kit for training models to work in the real world. It builds designed reinforcement learning environments in simulation to train models and evaluate how they perform and how safely they behave, from language models to robot policies.</p>
     <div class="actions" data-hero>
-      <a class="btn primary" href="#about">What is rlkit?</a>
+      <a class="btn primary" href="#research">Our vision</a>
       <a class="btn" href="https://github.com/rlkit">GitHub</a>
       <a class="btn" href="https://huggingface.co/rlkit">Hugging Face</a>
     </div>
@@ -278,11 +281,12 @@
     </figcaption>
   </figure>
 
-  <section id="about">
+  <section id="research">
     <div data-reveal>
-      <p class="eyebrow">About</p>
-      <h2>What rlkit is</h2>
-      <p class="body">rlkit is a kit for training models so that they work in the real world. Its reinforcement learning environments are designed on purpose and run in simulation, so a model can be trained and evaluated there first.</p>
+      <p class="eyebrow">Research</p>
+      <h2>Our vision</h2>
+      <p class="body vision">Models that are meant to work in the real world should be trained and tested before they get there.</p>
+      <p class="body">rlkit's research is about building the simulated environments that make this possible. They are designed on purpose, cover tasks from navigation to arm manipulation, and are meant for very different kinds of model, from LLMs and VLMs to VLAs and small MLP robot policies. The same environments are used to train a model and to evaluate how well and how safely it behaves.</p>
     </div>
     <div class="grid" data-stagger>
       <div class="panel card">
@@ -339,37 +343,6 @@
     </div>
   </section>
 
-  <section id="models">
-    <div data-reveal>
-      <p class="eyebrow">Models</p>
-      <h2>From language models to robot policies</h2>
-    </div>
-    <ul class="models" data-stagger>
-      <li class="panel"><strong>LLMs</strong><span>Large language models</span></li>
-      <li class="panel"><strong>VLMs</strong><span>Vision-language models</span></li>
-      <li class="panel"><strong>VLAs</strong><span>Vision-language-action models</span></li>
-      <li class="panel"><strong>MLP</strong><span>MLP-style robot policies</span></li>
-    </ul>
-  </section>
-
-  <section id="tasks">
-    <div data-reveal>
-      <p class="eyebrow">Tasks</p>
-      <h2>From navigation to arm manipulation</h2>
-      <p class="body">The work spans the range of things a model has to do in the real world.</p>
-    </div>
-    <div class="grid" data-stagger>
-      <div class="panel card">
-        <div class="num">Navigation</div>
-        <p>Moving through a space to reach a goal.</p>
-      </div>
-      <div class="panel card">
-        <div class="num">Arm manipulation</div>
-        <p>Using a robot arm to handle objects.</p>
-      </div>
-    </div>
-  </section>
-
   <section id="environments">
     <div data-reveal>
       <p class="eyebrow">Environments</p>
@@ -406,6 +379,23 @@
           </div>
         </div>
       </article>
+    </div>
+  </section>
+
+  <section id="blog">
+    <div data-reveal>
+      <p class="eyebrow">Blog</p>
+      <h2>Latest from the blog</h2>
+      <p class="body">Plain-language write-ups of our research. <a class="inline" href="blog/">See all posts →</a></p>
+    </div>
+    <div class="grid" data-stagger>
+      <a class="panel card post-card" href="blog/fast-robot-policies-slow-foundation-models/">
+        <img src="assets/blog/vgrs/fig1-latency.png" alt="Bar chart: 81% success at 500 Hz for VGRS against 29% at 50 Hz for a fine-tuned SmolVLA" width="682" height="488" loading="lazy">
+        <div class="num">IROS 2026 · 23 Dec 2026</div>
+        <h3>Training Fast Robot Policies with Slow Foundation Models</h3>
+        <p>Foundation models write and repair the reward during training. The robot runs a small policy at about 500 Hz.</p>
+        <span class="more">Read the post →</span>
+      </a>
     </div>
   </section>
 
