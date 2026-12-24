@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/logo.webp" type="image/webp">
+<title>Trimming Inkling 2 Mini to a 7B model — rlkit</title>
+<meta name="description" content="We pruned the 26.4B-parameter Inkling 2 Mini to 7.4B, converted it to a 4-bit vLLM checkpoint, and measured its speed and maths accuracy on one RTX 5090. No training yet.">
+<meta name="author" content="Avinash Reddy">
+<meta name="keywords" content="Trinkling, Inkling 2 Mini, pruning, mixture of experts, vLLM, NVFP4, 4-bit quantization, RTX 5090, GSM8K, MATH-500">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://rlkit.github.io/research-in-public/trinkling/">
+<meta name="theme-color" content="#3850f0">
+
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rlkit">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://rlkit.github.io/research-in-public/trinkling/">
+<meta property="og:title" content="Trimming Inkling 2 Mini to a 7B model">
+<meta property="og:description" content="Pruned experts, a 4-bit vLLM checkpoint, and what it scores on one RTX 5090. No training yet.">
+<meta property="og:image" content="https://rlkit.github.io/assets/research-in-public/trinkling/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Trimming Inkling 2 Mini to a 7B model, by Avinash Reddy. Bars compare Inkling 2 Mini with Trinkling: 26.4B against 7.4B parameters, 18.2 against 6.5 GiB in memory, 180 against 216 tokens per second.">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="article:author" content="Avinash Reddy">
+<meta property="article:section" content="Research in public">
+<meta property="article:tag" content="Model pruning">
+<meta property="article:tag" content="Mixture of experts">
+<meta property="article:tag" content="Quantization">
+<meta property="article:tag" content="vLLM">
+
+<!-- X / Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trimming Inkling 2 Mini to a 7B model">
+<meta name="twitter:description" content="Pruned experts, a 4-bit vLLM checkpoint, and what it scores on one RTX 5090. No training yet.">
+<meta name="twitter:image" content="https://rlkit.github.io/assets/research-in-public/trinkling/og.png">
+<meta name="twitter:image:alt" content="Trimming Inkling 2 Mini to a 7B model, by Avinash Reddy. Bars compare Inkling 2 Mini with Trinkling: 26.4B against 7.4B parameters, 18.2 against 6.5 GiB in memory, 180 against 216 tokens per second.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://rlkit.github.io/research-in-public/trinkling/#post",
+      "mainEntityOfPage": "https://rlkit.github.io/research-in-public/trinkling/",
+      "headline": "Trimming Inkling 2 Mini to a 7B model",
+      "description": "We pruned the 26.4B-parameter Inkling 2 Mini to 7.4B, converted it to a 4-bit vLLM checkpoint, and measured its speed and maths accuracy on one RTX 5090. No training yet.",
+      "image": "https://rlkit.github.io/assets/research-in-public/trinkling/og.png",
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "name": "Avinash Reddy" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "rlkit",
+        "url": "https://rlkit.github.io/",
+        "logo": { "@type": "ImageObject", "url": "https://rlkit.github.io/assets/logo.webp" }
+      },
+      "keywords": "Trinkling, Inkling 2 Mini, pruning, mixture of experts, vLLM, 4-bit quantization"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "rlkit", "item": "https://rlkit.github.io/" },
+        { "@type": "ListItem", "position": 2, "name": "Research in public", "item": "https://rlkit.github.io/research-in-public/" },
+        { "@type": "ListItem", "position": 3, "name": "Trimming Inkling 2 Mini to a 7B model" }
+      ]
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #0a1a35;
+    --text: #27344f;
+    --muted: #5a6680;
+    --line: rgba(10, 26, 53, 0.1);
+    --card: rgba(255, 255, 255, 0.78);
+    --accent: #3850f0;
+    --accent-2: #7b5cf5;
+    --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 18px/1.7 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); }
+
+  .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+  }
+  .glow { position: absolute; border-radius: 50%; filter: blur(110px); }
+  .glow.a { width: 520px; height: 520px; background: var(--accent); opacity: 0.18; top: -240px; left: -120px; }
+  .glow.b { width: 460px; height: 460px; background: var(--accent-2); opacity: 0.14; top: -120px; right: -160px; }
+
+  .progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 20;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transform-origin: 0 50%; transform: scaleX(0);
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid var(--line);
+  }
+  header .in { max-width: 1040px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: block; line-height: 0; }
+  .logo img { height: 40px; width: auto; }
+  nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  nav a { font-size: 15px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  nav a:hover { color: var(--fg); }
+  nav a[aria-current] { color: var(--fg); font-weight: 600; }
+
+  .wide { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .col { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  .top { padding: 72px 0 12px; }
+  .crumbs { font: 13px var(--mono); color: var(--muted); margin-bottom: 22px; }
+  .crumbs a { color: var(--muted); text-decoration: none; }
+  .crumbs a:hover { color: var(--accent); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 14px; margin-bottom: 22px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card);
+    font: 13px var(--mono); color: var(--muted);
+  }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  h1 {
+    font-size: clamp(36px, 5.6vw, 62px);
+    font-weight: 700; line-height: 1.03; letter-spacing: -0.04em;
+    color: var(--fg);
+    margin: 0 0 22px;
+  }
+  .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .dek { font-size: 22px; line-height: 1.45; color: var(--muted); margin: 0 0 28px; }
+  .authors { font-size: 17px; color: var(--fg); margin: 0 0 4px; }
+  .authors sup { color: var(--muted); font-size: 11px; }
+  .affil { font-size: 14px; color: var(--muted); margin: 0 0 26px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    font-weight: 600; font-size: 15px; text-decoration: none;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: rgba(10, 26, 53, 0.35); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { box-shadow: 0 8px 30px -8px var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 48px auto 0; }
+  .stat {
+    padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 12px 32px -18px rgba(10, 26, 53, 0.18);
+  }
+  .stat b { display: block; font: 700 40px/1 var(--sans); letter-spacing: -0.04em; color: var(--fg); margin-bottom: 8px; }
+  .stat b small { font-size: 20px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+  .stat span { font-size: 14px; line-height: 1.45; color: var(--muted); display: block; }
+
+  article { padding-top: 24px; }
+  h2 { font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--fg); margin: 72px 0 16px; }
+  h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); margin: 36px 0 8px; }
+  p { margin: 0 0 20px; }
+  strong { color: var(--fg); }
+  code { font: 0.86em var(--mono); background: rgba(56, 80, 240, 0.07); padding: 2px 6px; border-radius: 6px; color: var(--fg); }
+  blockquote {
+    margin: 28px 0; padding: 18px 22px;
+    border-left: 3px solid var(--accent); border-radius: 0 14px 14px 0;
+    background: rgba(56, 80, 240, 0.05);
+    color: var(--fg); font-size: 19px;
+  }
+  blockquote cite { display: block; margin-top: 8px; font: normal 13px var(--mono); color: var(--muted); }
+
+  figure { margin: 40px auto; }
+  figure .frame {
+    padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff;
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 24px 60px -30px rgba(56, 80, 240, 0.35);
+  }
+  figure img { display: block; width: 100%; height: auto; }
+  figure.narrow { max-width: 560px; }
+  .rollouts { display: grid; gap: 18px; }
+  .rollouts span { display: block; font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  figcaption { font-size: 14.5px; line-height: 1.55; color: var(--muted); padding: 14px 6px 0; }
+  figcaption b { color: var(--fg); }
+
+  ol.steps { list-style: none; counter-reset: s; margin: 28px 0; padding: 0; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; position: relative;
+    padding: 18px 20px 18px 66px;
+    border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+  }
+  ol.steps li::before {
+    content: counter(s, decimal-leading-zero);
+    position: absolute; left: 20px; top: 20px;
+    font: 600 14px var(--mono); color: var(--accent);
+  }
+  ol.steps b { color: var(--fg); display: block; margin-bottom: 2px; }
+
+  .table { overflow-x: auto; margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+  tr.ours td { background: rgba(56, 80, 240, 0.05); }
+
+  ul { padding-left: 22px; margin: 0 0 20px; }
+  li { margin-bottom: 8px; }
+
+  pre {
+    margin: 20px 0; padding: 20px; overflow-x: auto;
+    border-radius: 16px; background: #0a1a35; color: #dfe6ff;
+    font: 13.5px/1.6 var(--mono);
+  }
+  .credit { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 56px; padding-top: 22px; }
+
+  footer { margin-top: 80px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  footer .in { max-width: 1040px; margin: 0 auto; padding: 28px 24px 44px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer nav a { font-size: 14px; }
+
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .top { padding-top: 48px; }
+    h2 { margin-top: 56px; font-size: 27px; }
+    figure .frame { padding: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .ms { font: 600 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 80px 0 -62px; scroll-margin-top: 100px; }
+  .ms.next { color: var(--accent-2); }
+  .milestones { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 10px; }
+  .milestones li { margin: 0; }
+  .milestones a { display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; align-items: baseline; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-decoration: none; color: var(--fg); transition: border-color 0.2s, transform 0.2s; }
+  .milestones a:hover { border-color: rgba(10, 26, 53, 0.35); transform: translateY(-1px); }
+  .milestones time { font: 13px var(--mono); color: var(--muted); }
+  .milestones b { font-weight: 600; }
+  .milestones b small { display: block; font-weight: 400; font-size: 14.5px; color: var(--muted); }
+  .milestones i { font: normal 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56, 80, 240, 0.3); color: var(--accent); background: rgba(56, 80, 240, 0.06); }
+  .milestones i.next { border-color: rgba(123, 92, 245, 0.35); color: var(--accent-2); background: rgba(123, 92, 245, 0.07); }
+  @media (max-width: 640px) { .milestones a { grid-template-columns: 1fr auto; } .milestones time { grid-column: 1 / -1; } }
+  sup.ref { font-size: 12px; line-height: 0; }
+  sup.ref a { text-decoration: none; font-family: var(--mono); }
+  ol.refs { padding-left: 26px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  ol.refs li { margin-bottom: 10px; scroll-margin-top: 100px; }
+  ol.refs li::marker { font: 13px var(--mono); color: var(--accent); }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .table td:first-child { white-space: normal; }
+  .cap { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin-top: -14px; }
+  pre.plain { background: rgba(10, 26, 53, 0.04); color: var(--fg); border: 1px solid var(--line); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="glow a"></div><div class="glow b"></div></div>
+<div class="progress"></div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="../../" aria-label="rlkit home"><img src="../../assets/logo-transparent.png" alt="rlkit" width="174" height="66"></a>
+    <nav>
+      <a href="../../#research">Research</a>
+      <a href="../../#publications">Publications</a>
+      <a href="../../blog/">Blog</a>
+      <a href="../../research-in-public/" aria-current="page">Research in public</a>
+      <a href="../../#researchers">Researchers</a>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="col top">
+    <div class="crumbs" data-in><a href="../../">rlkit</a> / <a href="../">Research in public</a></div>
+    <div class="badge" data-in><i></i>Milestone 1 · 23 Dec 2026</div>
+    <h1 data-in>Trimming <span class="grad">Inkling 2 Mini</span> to a <span class="grad">7B</span> model</h1>
+    <p class="dek" data-in>We cut a 26.4B-parameter mixture-of-experts model down to 7.4B, converted it to a 4-bit checkpoint that vLLM serves, and measured it on one RTX 5090. It is small and fast. It is not yet good. Here is what we did, what we measured, and what we conclude.</p>
+    <p class="authors" data-in>Avinash Reddy</p>
+    <p class="affil" data-in>rlkit</p>
+  </div>
+
+  <div class="wide">
+    <div class="stats" data-stagger>
+      <div class="stat"><b>7.4<small>B</small></b><span>parameters, down from 26.4B, with no training</span></div>
+      <div class="stat"><b>6.5<small> GiB</small></b><span>in GPU memory at 4 bits, against 18.2 GiB for the original</span></div>
+      <div class="stat"><b>216<small> tok/s</small></b><span>for one request in vLLM, against 180; about 1,850 with 64 in parallel</span></div>
+      <div class="stat"><b>45<small>%</small></b><span>on GSM8K, and 3.6% on MATH-500, before any distillation</span></div>
+    </div>
+  </div>
+
+  <article>
+    <div class="col">
+      <h2 data-reveal>Why trim it</h2>
+      <p data-reveal><a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling 2 Mini</a><sup class="ref"><a href="#ref-1">[1]</a></sup> is a 26.4B-parameter vision-language model. It is a mixture of experts: each of its 24 layers has 128 small feed-forward networks, called experts, and a router sends every token to 8 of them. Layers 6 to 17 run three times, so a token passes through 48 layer steps.</p>
+      <p data-reveal>About 24.5B of the parameters, 93%, sit in the experts. At 16-bit precision the model is 52.8 GB, which does not fit on our one 32 GB card. We want a smaller student to distill into, one that keeps the architecture so it can start from the original weights. We call it <strong>Trinkling</strong>. This post covers the first step: pruning, with nothing trained.</p>
+
+      <h2 data-reveal>What this milestone covers</h2>
+      <p data-reveal>Each research-in-public post closes one milestone of a project. This is the first for Trinkling: a pruned model that runs in a production serving engine, with measured size, speed and accuracy. It took three steps.</p>
+      <ol class="milestones" data-stagger>
+        <li><a href="#m1"><time datetime="2026-12-22">22 Dec</time><b>Prune to 7.4B parameters<small>Half the experts, narrower experts, 4 per token</small></b><i>Step 1</i></a></li>
+        <li><a href="#m2"><time datetime="2026-12-22">22 Dec</time><b>Convert to a 4-bit vLLM checkpoint<small>6.5 GiB in memory, 216 tokens per second</small></b><i>Step 2</i></a></li>
+        <li><a href="#m3"><time datetime="2026-12-23">23 Dec</time><b>Measure accuracy and throughput on one RTX 5090<small>GSM8K 45%, MATH-500 3.6%, about 1,850 tokens per second batched</small></b><i>Step 3</i></a></li>
+      </ol>
+
+      <p class="ms" id="m1" data-reveal>Step 1 · 22 Dec 2026</p>
+      <h2 data-reveal>Pruning to 7.4B parameters</h2>
+      <p data-reveal>We did not choose what to remove by guessing. We ran the original model on real text, measured which experts it actually calls and how much each one adds, and decided from those measurements.</p>
+
+      <h3 data-reveal>The data</h3>
+      <p data-reveal>The calibration text is 96 sequences of 1,024 tokens, 98,304 tokens in total, drawn from public datasets: Python instructions and solutions (44%), maths word problems from the GSM8K training split (25%), chat (25%) and Wikipedia (6%). A separate 4,096 tokens from the same sources are held out to judge the result. There are no images in either set.</p>
+
+      <h3 data-reveal>What we measured</h3>
+      <p data-reveal>The full model reads the calibration text once. For every layer, every pass through the looped layers and every expert, we record:</p>
+      <ul data-reveal>
+        <li><strong>Calls:</strong> how many tokens the router sends to the expert.</li>
+        <li><strong>Contribution:</strong> the routing weight times the size of the expert's output, summed over those tokens. An expert can be called often and still add little.</li>
+        <li><strong>Neuron activity:</strong> for each of an expert's 1,152 neurons, its summed squared activation.</li>
+      </ul>
+      <p data-reveal>This takes under three minutes on one card.</p>
+    </div>
+
+    <figure class="wide" data-reveal style="max-width:960px">
+      <div class="frame"><img src="../../assets/research-in-public/trinkling/expert-usage.png" alt="Two charts. Left: bar chart of the share of calls each of the 128 experts of layer 3 receives, sorted from most to least called, from 2% down to 0.06%; kept experts are blue and removed ones grey, and most kept experts are among the most called. Right: cumulative share of calls covered by the most-called experts, one faint line per layer and a bold mean line; the 64 busiest experts cover 76% of calls." width="1890" height="641" loading="lazy"></div>
+      <figcaption><b>Figure 1.</b> Which experts the model calls on the calibration text. <b>Left:</b> the 128 experts of layer 3, most called first. The most called expert receives 2% of the calls and the least called 0.06%; blue experts are the ones we keep. <b>Right:</b> the share of calls covered by the busiest experts, for every layer (faint) and on average (bold). Half of the experts cover 76% of the calls.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3 data-reveal>What the measurements showed</h3>
+      <ul data-reveal>
+        <li><strong>No expert is idle.</strong> Every expert in every layer is called. The 64 busiest of a layer receive 76% of the calls on average (67% to 86% across layers), so the other half still does a quarter of the work. Cutting it has to cost something.</li>
+        <li><strong>Neurons are more concentrated than experts.</strong> The 512 strongest of an expert's 1,152 neurons hold 79% of its squared activation.</li>
+        <li><strong>The loop passes use different experts.</strong> In layer 17, the 64 busiest experts of the first pass and of the third pass share only 34 experts. So we score each pass separately and let an expert keep its best pass.</li>
+      </ul>
+
+      <h3 data-reveal>Choosing the rule</h3>
+      <p data-reveal>Keeping the most-called experts is the obvious rule. We compared it with two others at the same final size, each time measuring how far the pruned model's predictions move from the original's on the held-out text.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Rule for keeping 64 experts</th><th class="n">KL from original</th><th class="n">Same top token</th></tr></thead>
+          <tbody>
+            <tr><td>REAP score<sup class="ref"><a href="#ref-2">[2]</a></sup></td><td class="n">1.53</td><td class="n">58.8%</td></tr>
+            <tr><td>Most called</td><td class="n">1.41</td><td class="n">60.5%</td></tr>
+            <tr class="ours"><td>Largest contribution</td><td class="n">1.31</td><td class="n">61.3%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>Contribution wins, so that is the rule we use. It mostly agrees with call counts: on average 56 of the 64 experts it keeps in a layer are also among the 64 most called. The other 8 are experts that are called less often but add more when they are.</p>
+
+      <h3 data-reveal>Choosing the size</h3>
+      <p data-reveal>We also measured what each cut costs by itself before fixing the size. These rows all use the REAP score, because we ran them before we knew contribution was better.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Experts × width, per token</th><th class="n">Parameters</th><th class="n">KL from original</th><th class="n">Same top token</th></tr></thead>
+          <tbody>
+            <tr><td>128 × 1,152, top-8 (original)</td><td class="n">26.39B</td><td class="n">0</td><td class="n">100%</td></tr>
+            <tr><td>128 × 512, top-8</td><td class="n">12.80B</td><td class="n">0.67</td><td class="n">73.7%</td></tr>
+            <tr><td>128 × 512, top-4</td><td class="n">12.80B</td><td class="n">1.01</td><td class="n">68.2%</td></tr>
+            <tr><td>64 × 768, top-4</td><td class="n">10.08B</td><td class="n">1.52</td><td class="n">60.6%</td></tr>
+            <tr class="ours"><td>64 × 512, top-4</td><td class="n">7.36B</td><td class="n">1.53</td><td class="n">58.8%</td></tr>
+            <tr><td>32 × 512, top-4</td><td class="n">4.64B</td><td class="n">1.97</td><td class="n">47.6%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>Every cut costs something. Keeping experts wider (64 × 768) buys almost nothing for 2.7B more parameters, and going down to 32 experts loses a lot. 64 × 512 with 4 experts per token is the smallest size before the steep drop, and it fits on one card with room to train.</p>
+
+      <h3 data-reveal>The decision</h3>
+      <ol class="steps" data-stagger>
+        <li><b>Experts per layer: 128 to 64</b>Keep the 64 with the largest contribution. In the looped layers an expert is scored in each pass and keeps its best pass.</li>
+        <li><b>Neurons per expert: 1,152 to 512</b>Inside each kept expert, keep the neurons with the strongest activity, weighted by the size of their output weights.</li>
+        <li><b>Experts per token: 8 to 4</b>The router rescales its weights so the output keeps its scale.</li>
+      </ol>
+    </div>
+
+    <figure class="wide" data-reveal style="max-width:900px">
+      <div class="frame"><img src="../../assets/research-in-public/trinkling/pruning.png" alt="Diagram of one layer before and after pruning. Before: 128 experts, each 1,152 neurons wide, 8 used per token. After: 64 experts kept, each cut to 512 neurons, 4 used per token." width="1186" height="429" loading="lazy"></div>
+      <figcaption><b>Figure 2.</b> One layer of Inkling 2 Mini and the same layer of Trinkling. Half of the experts are removed, each kept expert is narrowed, and a token uses 4 experts in place of 8. The model goes from 26.39B to 7.36B parameters.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p data-reveal>Attention, the number of layers, the loop, the vocabulary and the vision encoder are untouched. Nothing is trained. The result is 14.8 GB at 16 bits.</p>
+
+      <h3 data-reveal>What pruning costs</h3>
+      <p data-reveal>We compare both models on 4,096 held-out tokens, using the original's own predictions as the reference.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>On held-out text</th><th class="n">Inkling 2 Mini</th><th class="n">Trinkling</th></tr></thead>
+          <tbody>
+            <tr><td>Parameters</td><td class="n">26.39B</td><td class="n">7.36B</td></tr>
+            <tr><td>Same most likely next token</td><td class="n">100%</td><td class="n">61.3%</td></tr>
+            <tr><td>KL divergence from the original</td><td class="n">0</td><td class="n">1.31 nats</td></tr>
+            <tr><td>Next-token loss</td><td class="n">2.80</td><td class="n">4.03</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>That is a large drop, and expected: 72% of the model is gone and nothing is trained. The text is still fluent and follows the chat format, with thinking separated from the answer. The content is unreliable.</p>
+
+      <p class="ms" id="m2" data-reveal>Step 2 · 22 Dec 2026</p>
+      <h2 data-reveal>A 4-bit checkpoint that vLLM serves</h2>
+      <p data-reveal>Our first speed numbers were bad: about 12 tokens per second in the Transformers library<sup class="ref"><a href="#ref-8">[8]</a></sup>. The original is not meant to run that way. Its released file stores the experts of layers 0 to 19 in a 4-bit format (NVFP4) and those of layers 20 to 23 in an 8-bit format (MXFP8). vLLM<sup class="ref"><a href="#ref-3">[3]</a></sup> has a dedicated implementation that keeps them packed in memory and runs them with its own GPU kernels.</p>
+      <p data-reveal>vLLM refuses 16-bit expert weights for this architecture, so to serve Trinkling we had to write it in the same packed format.</p>
+      <ol class="steps" data-stagger>
+        <li><b>Quantize the pruned experts again</b>We wrote the quantizer from the layout of the released file: each row is split into blocks of 16 values, with a 4-bit code per value, an 8-bit scale per block, and one range factor per expert.</li>
+        <li><b>Check it against the release</b>Fed the dequantized values of the released checkpoint, our quantizer returns the released codes and scales exactly on the slices we tested.</li>
+        <li><b>Change three numbers in the config</b>Experts per layer, expert width and experts per token. Everything else is the released config, and all other tensors keep the data types of the released file. vLLM loads the result with no change to its code.</li>
+        <li><b>Work around one kernel</b>One vLLM kernel for 4-bit experts assumes 8 experts per token once a batch reaches 2,048 tokens. We use 4, so we serve with a smaller batch limit.</li>
+      </ol>
+<pre data-reveal>vllm serve models/trinkling-64x512-nvfp4 \
+  --max-model-len 32768 \
+  --max-num-batched-tokens 2047 \
+  --gpu-memory-utilization 0.85 \
+  --reasoning-parser inkling</pre>
+      <p data-reveal>The rounding changes each expert tensor by 5.2% of its norm on average, and 9.5% at most. An 8-bit export changes them by 2.2%. We have not yet measured what the rounding costs in quality on top of pruning.</p>
+
+      <h3 data-reveal>Size and speed on one RTX 5090</h3>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Model in vLLM</th><th class="n">File</th><th class="n">In memory</th><th class="n">Tokens/s</th><th class="n">Cache capacity</th></tr></thead>
+          <tbody>
+            <tr><td>Inkling 2 Mini, as released</td><td class="n">19.5 GB</td><td class="n">18.2 GiB</td><td class="n">180</td><td class="n">87,201 tokens</td></tr>
+            <tr><td>Trinkling, 8-bit experts</td><td class="n">9.5 GB</td><td class="n">8.8 GiB</td><td class="n">184</td><td class="n">255,664 tokens</td></tr>
+            <tr class="ours"><td>Trinkling, 4-bit experts</td><td class="n">6.9 GB</td><td class="n">6.5 GiB</td><td class="n">216</td><td class="n">297,240 tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>One request generating 512 tokens, no speculative decoding, vLLM allowed 85% of the card. Cache capacity is how many tokens of attention cache fit, shared by all running requests.</p>
+      <p data-reveal>The 4-bit Trinkling takes 2.8 times less memory than the original, leaves room for 3.4 times as many cached tokens, and is 20% faster for a single request. The speed gain is much smaller than the size gain because both models still run the same 48 layer steps for every token. The 8-bit Trinkling, with the same pruned experts, is only 2% faster than the original. <strong>Pruning experts bought memory, not depth.</strong></p>
+      <p data-reveal>Throughput comes from batching. With 64 requests in parallel the server generates 1,500 to 1,850 tokens per second in our benchmark runs below.</p>
+      <p data-reveal>One thing the table leaves out: the original ships with a small extra head for speculative decoding, which Trinkling does not have. With it, the original reaches 190 to 311 tokens per second on our two test prompts, more than Trinkling on the code prompt.</p>
+
+      <h3 data-reveal>What did not work first</h3>
+      <p data-reveal>Before moving to vLLM we tried to make the Transformers version faster. None of it came close.</p>
+      <ul data-reveal>
+        <li><strong>Prebuilt GPU kernels from the Hub:</strong> 9% faster.</li>
+        <li><strong>Our own fused attention step for single-token decoding:</strong> 10% faster.</li>
+        <li><strong>Compiling the layers with <code>torch.compile</code>:</strong> 8% slower.</li>
+        <li><strong>Running the looped layers once instead of three times:</strong> 11 to 26 tokens per second, but agreement with the original falls from 62% to 53%.</li>
+      </ul>
+      <p data-reveal>Profiling showed why. One token costs about 91 ms, and the GPU is busy for less than half of that. The rest is the overhead of tens of thousands of small operations per token. A purpose-built serving engine removes that overhead; small patches do not.</p>
+
+      <p class="ms" id="m3" data-reveal>Step 3 · 23 Dec 2026</p>
+      <h2 data-reveal>Accuracy on GSM8K and MATH-500</h2>
+      <p data-reveal>We ran the 4-bit Trinkling in vLLM on the full GSM8K test set<sup class="ref"><a href="#ref-4">[4]</a></sup> and on MATH-500, a 500-problem subset<sup class="ref"><a href="#ref-6">[6]</a></sup> of the MATH test set<sup class="ref"><a href="#ref-5">[5]</a></sup>. Each problem is answered once with greedy decoding and a limit of 4,096 new tokens, 64 problems at a time.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Run</th><th class="n">Correct</th><th class="n">Finished</th><th class="n">Correct when finished</th><th class="n">Tokens/s</th></tr></thead>
+          <tbody>
+            <tr><td>GSM8K, thinking on</td><td class="n">466 / 1,319 (35.3%)</td><td class="n">556</td><td class="n">83.1%</td><td class="n">1,850</td></tr>
+            <tr class="ours"><td>GSM8K, thinking off</td><td class="n">598 / 1,319 (45.3%)</td><td class="n">1,137</td><td class="n">51.5%</td><td class="n">1,837</td></tr>
+            <tr><td>MATH-500, thinking on</td><td class="n">18 / 500 (3.6%)</td><td class="n">30</td><td class="n">60.0%</td><td class="n">1,690</td></tr>
+            <tr><td>MATH-500, thinking off</td><td class="n">12 / 500 (2.4%)</td><td class="n">42</td><td class="n">28.6%</td><td class="n">1,542</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>"Finished" counts answers that stopped by themselves; the rest ran into the token limit. Tokens per second is summed over the 64 parallel requests.</p>
+
+      <h3 data-reveal>The failure is repetition, not arithmetic</h3>
+      <p data-reveal>When Trinkling finishes a GSM8K answer with thinking on, it is right 83% of the time. It only finishes 42% of them. In the rest the reasoning slips once, and then one sentence repeats until the limit. Here is a typical case, on a problem about running sprints:</p>
+<pre class="plain" data-reveal>... 3 sprints a week * 60 meters/sprint = 180 meters a week.
+
+Wait, I' am not going to check the problem. I' am going to check the problem. I' am going to check the problem. I' am going to check the problem. [continues to the limit]</pre>
+      <ul data-reveal>
+        <li><strong>Thinking lowers the total score.</strong> A longer reply gives more chances to fall into a loop. Without thinking the model finishes 86% of GSM8K, and the overall score rises from 35% to 45%, although each finished answer is less reliable.</li>
+        <li><strong>MATH-500 is out of reach for now.</strong> Over 90% of the answers never finish. Of the 18 correct ones, 15 are in the two easiest levels.</li>
+        <li><strong>The thinking switch does not work on the pruned model.</strong> The chat template has a thinking effort setting. Setting it to zero reaches the prompt, but Trinkling thinks anyway. For the "off" runs we start the reply as an answer ourselves.</li>
+      </ul>
+
+      <h3 data-reveal>What this does not show</h3>
+      <ul data-reveal>
+        <li><strong>GSM8K is partly in the calibration text.</strong> A quarter of the text used to score experts comes from the GSM8K training split. The benchmark uses the test split and nothing is trained, but the choice of experts has seen this kind of problem.</li>
+        <li><strong>No reference from the original.</strong> We did not run Inkling 2 Mini on GSM8K or MATH-500, so there is no measured baseline for the accuracy numbers.</li>
+        <li><strong>Strict scoring on MATH-500.</strong> We match the boxed answer as text after normalization, which can miss equal answers written differently. With over 90% of answers unfinished, this is not what holds the score down.</li>
+        <li><strong>Quantization is not isolated.</strong> The held-out numbers describe the 16-bit model and the benchmarks describe the 4-bit one. We have not measured the two effects separately.</li>
+        <li><strong>Text only.</strong> The vision path is kept, and on three image questions the model named what it saw and then looped. That is not an evaluation.</li>
+      </ul>
+
+      <h2 data-reveal id="conclusion">Conclusion</h2>
+      <p data-reveal>This milestone answers three questions.</p>
+      <ul data-reveal>
+        <li><strong>Can the model be cut to 7B without retraining and still run?</strong> Yes. Removing 72% of the parameters from the experts alone leaves a model that loads, follows the chat format and writes fluent text. It agrees with the original on the next token 61% of the time, so it is a starting point and not a replacement.</li>
+        <li><strong>Does a smaller model serve better?</strong> In memory, clearly: 6.5 GiB against 18.2 GiB at 4 bits, on the same server, with 3.4 times the cache. In speed, modestly: 20% for a single request. Depth sets the speed of this architecture, and we did not touch depth.</li>
+        <li><strong>Is it usable for maths?</strong> Not yet. It solves 45% of GSM8K and almost none of MATH-500. The dominant failure is one we can name: the model falls into repetition and never finishes. When it does finish a reasoned GSM8K answer, it is right 83% of the time.</li>
+      </ul>
+      <p data-reveal>The pruning recipe and the 4-bit export are settled, and the cost of each cut is measured. The next milestone is distillation from the original model<sup class="ref"><a href="#ref-7">[7]</a></sup>, with the loops as the first thing to fix and the same two benchmarks as the test. The model and code are not public yet; they will be released with that post.</p>
+
+      <h2 data-reveal id="references">References</h2>
+      <ol class="refs" data-reveal>
+        <li id="ref-1">Thinking Machines Lab. <em>Inkling 2 Mini</em>. Model card, 2026. <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">huggingface.co/thinkingmachines/Inkling-2-Mini</a></li>
+        <li id="ref-2">M. Lasby, I. Lazarevich, N. Sinnadurai, S. Lie, Y. Ioannou and V. Thangarasa. <em>REAP the Experts: Why Pruning Prevails for One-Shot MoE Compression</em>. arXiv preprint, 2025. <a href="https://arxiv.org/abs/2510.13999">arXiv:2510.13999</a></li>
+        <li id="ref-3">W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang and I. Stoica. <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>. SOSP, 2023. <a href="https://arxiv.org/abs/2309.06180">arXiv:2309.06180</a></li>
+        <li id="ref-4">K. Cobbe, V. Kosaraju, M. Bavarian, M. Chen, H. Jun, L. Kaiser, M. Plappert, J. Tworek, J. Hilton, R. Nakano, C. Hesse and J. Schulman. <em>Training Verifiers to Solve Math Word Problems</em>. arXiv preprint, 2021. <a href="https://arxiv.org/abs/2110.14168">arXiv:2110.14168</a></li>
+        <li id="ref-5">D. Hendrycks, C. Burns, S. Kadavath, A. Arora, S. Basart, E. Tang, D. Song and J. Steinhardt. <em>Measuring Mathematical Problem Solving With the MATH Dataset</em>. NeurIPS Datasets and Benchmarks, 2021. <a href="https://arxiv.org/abs/2103.03874">arXiv:2103.03874</a></li>
+        <li id="ref-6">H. Lightman, V. Kosaraju, Y. Burda, H. Edwards, B. Baker, T. Lee, J. Leike, J. Schulman, I. Sutskever and K. Cobbe. <em>Let's Verify Step by Step</em>. arXiv preprint, 2023. <a href="https://arxiv.org/abs/2305.20050">arXiv:2305.20050</a>. Source of the 500-problem MATH test subset.</li>
+        <li id="ref-7">G. Hinton, O. Vinyals and J. Dean. <em>Distilling the Knowledge in a Neural Network</em>. arXiv preprint, 2015. <a href="https://arxiv.org/abs/1503.02531">arXiv:1503.02531</a></li>
+        <li id="ref-8">T. Wolf, L. Debut, V. Sanh, J. Chaumond, C. Delangue, A. Moi, P. Cistac, T. Rault, R. Louf, M. Funtowicz and others. <em>Transformers: State-of-the-Art Natural Language Processing</em>. EMNLP: System Demonstrations, 2020.</li>
+      </ol>
+
+      <h2 data-reveal id="cite">Cite this note</h2>
+<pre data-reveal>@misc{reddy2026trinkling,
+  title        = {Trimming Inkling 2 Mini to a 7B Model},
+  author       = {Reddy, Avinash},
+  year         = {2026},
+  month        = dec,
+  howpublished = {rlkit, Research in public},
+  url          = {https://rlkit.github.io/research-in-public/trinkling/}
+}</pre>
+      <p class="credit">This is a research note, not a peer-reviewed paper. All numbers are from single runs on one RTX 5090 with vLLM 0.36.0rc1 (nightly).</p>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="in">
+    <a href="../../">rlkit</a>
+    <nav>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import { animate, inView, scroll, stagger } from "https://cdn.jsdelivr.net/npm/motion@12/+esm";
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = [0.2, 0.8, 0.2, 1];
+
+scroll(animate(".progress", { scaleX: [0, 1] }, { ease: "linear" }));
+
+if (!reduced) {
+  animate("[data-in]", { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, delay: stagger(0.08), ease });
+  animate(".glow.a", { x: [0, 90], y: [0, 50] }, { duration: 14, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+  animate(".glow.b", { x: [0, -70], y: [0, 70] }, { duration: 18, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+
+  document.querySelectorAll("[data-reveal]").forEach((el) => {
+    el.style.opacity = 0;
+    inView(el, () => { animate(el, { opacity: [0, 1], y: [22, 0] }, { duration: 0.6, ease }); }, { amount: 0.15 });
+  });
+  document.querySelectorAll("[data-stagger]").forEach((group) => {
+    const items = Array.from(group.children);
+    items.forEach((item) => { item.style.opacity = 0; });
+    inView(group, () => { animate(items, { opacity: [0, 1], y: [22, 0] }, { duration: 0.55, delay: stagger(0.09), ease }); }, { amount: 0.15 });
+  });
+}
+</script>
+</body>
+</html>
