@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>rlkit</title>
+  <subtitle>Blog posts and research-in-public notes from the rlkit researchers.</subtitle>
+  <link href="https://rlkit.github.io/"/>
+  <link rel="self" type="application/atom+xml" href="https://rlkit.github.io/feed.xml"/>
+  <id>https://rlkit.github.io/</id>
+  <updated>2026-12-24T18:00:00Z</updated>
+  <entry>
+    <title>OrderUp: an RL environment for building a restaurant chatbot</title>
+    <link href="https://rlkit.github.io/research-in-public/orderup/"/>
+    <id>https://rlkit.github.io/research-in-public/orderup/</id>
+    <published>2026-12-24T18:00:00Z</published>
+    <updated>2026-12-24T18:00:00Z</updated>
+    <author><name>Avinash Reddy</name></author>
+    <summary>OrderUp is a simulated restaurant RL environment for training order-taking agents: 8 tools, 31 customer twists, a cart-checking reward, about 1 cent an episode.</summary>
+  </entry>
+  <entry>
+    <title>Training a restaurant ordering agent for $69</title>
+    <link href="https://rlkit.github.io/research-in-public/trinkling-order/"/>
+    <id>https://rlkit.github.io/research-in-public/trinkling-order/</id>
+    <published>2026-12-24T12:00:00Z</published>
+    <updated>2026-12-24T12:00:00Z</updated>
+    <author><name>Avinash Reddy</name></author>
+    <summary>We trained a pruned 7.4B model on 5,000 simulated ordering conversations in 73 minutes on one GPU. It places the right order 97% of the time, for about $69.</summary>
+  </entry>
+  <entry>
+    <title>Trimming Inkling 2 Mini to a 7B model</title>
+    <link href="https://rlkit.github.io/research-in-public/trinkling/"/>
+    <id>https://rlkit.github.io/research-in-public/trinkling/</id>
+    <published>2026-12-23T18:00:00Z</published>
+    <updated>2026-12-23T18:00:00Z</updated>
+    <author><name>Avinash Reddy</name></author>
+    <summary>We pruned the 26.4B-parameter Inkling 2 Mini to 7.4B, converted it to a 4-bit vLLM checkpoint, and measured its speed and maths accuracy on one RTX 5090. No training yet.</summary>
+  </entry>
+  <entry>
+    <title>Training Fast Robot Policies with Slow Foundation Models</title>
+    <link href="https://rlkit.github.io/blog/fast-robot-policies-slow-foundation-models/"/>
+    <id>https://rlkit.github.io/blog/fast-robot-policies-slow-foundation-models/</id>
+    <published>2026-12-23T12:00:00Z</published>
+    <updated>2026-12-23T12:00:00Z</updated>
+    <author><name>rlkit</name></author>
+    <summary>VGRS uses an LLM and a VLM only during training to write and repair reward code, so the deployed robot policy is a small network running at about 500 Hz.</summary>
+  </entry>
+</feed>

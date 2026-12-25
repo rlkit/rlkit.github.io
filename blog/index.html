@@ -20,6 +20,61 @@
 <meta name="twitter:title" content="rlkit blog — Research write-ups">
 <meta name="twitter:description" content="Write-ups of research from the rlkit researchers on training and evaluating models for the real world.">
 <meta name="twitter:image" content="https://rlkit.github.io/assets/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Blog",
+      "@id": "https://rlkit.github.io/blog/#blog",
+      "name": "rlkit blog",
+      "url": "https://rlkit.github.io/blog/",
+      "inLanguage": "en",
+      "description": "Write-ups of research from the rlkit researchers on training and evaluating models for the real world.",
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://rlkit.github.io/#org",
+        "name": "rlkit",
+        "url": "https://rlkit.github.io/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://rlkit.github.io/assets/logo.webp"
+        },
+        "sameAs": [
+          "https://github.com/rlkit",
+          "https://huggingface.co/rlkit"
+        ]
+      },
+      "blogPost": [
+        {
+          "@type": "BlogPosting",
+          "headline": "Training Fast Robot Policies with Slow Foundation Models",
+          "url": "https://rlkit.github.io/blog/fast-robot-policies-slow-foundation-models/",
+          "datePublished": "2026-12-23",
+          "description": "VGRS uses an LLM and a VLM only during training to write and repair reward code, so the deployed robot policy is a small network running at about 500 Hz."
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "rlkit",
+          "item": "https://rlkit.github.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="alternate" type="application/atom+xml" title="rlkit" href="https://rlkit.github.io/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">

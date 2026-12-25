@@ -20,6 +20,75 @@
 <meta name="twitter:title" content="Research in public — rlkit">
 <meta name="twitter:description" content="A running log from the rlkit researchers: short updates as we work, and what we learn along the way.">
 <meta name="twitter:image" content="https://rlkit.github.io/assets/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Blog",
+      "@id": "https://rlkit.github.io/research-in-public/#blog",
+      "name": "Research in public",
+      "url": "https://rlkit.github.io/research-in-public/",
+      "inLanguage": "en",
+      "description": "A running log from the rlkit researchers: short updates as we work, and what we learn along the way.",
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://rlkit.github.io/#org",
+        "name": "rlkit",
+        "url": "https://rlkit.github.io/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://rlkit.github.io/assets/logo.webp"
+        },
+        "sameAs": [
+          "https://github.com/rlkit",
+          "https://huggingface.co/rlkit"
+        ]
+      },
+      "blogPost": [
+        {
+          "@type": "BlogPosting",
+          "headline": "OrderUp: an RL environment for building a restaurant chatbot",
+          "url": "https://rlkit.github.io/research-in-public/orderup/",
+          "datePublished": "2026-12-24",
+          "description": "OrderUp is a simulated restaurant RL environment for training order-taking agents: 8 tools, 31 customer twists, a cart-checking reward, about 1 cent an episode."
+        },
+        {
+          "@type": "BlogPosting",
+          "headline": "Training a restaurant ordering agent for $69",
+          "url": "https://rlkit.github.io/research-in-public/trinkling-order/",
+          "datePublished": "2026-12-24",
+          "description": "We trained a pruned 7.4B model on 5,000 simulated ordering conversations in 73 minutes on one GPU. It places the right order 97% of the time, for about $69."
+        },
+        {
+          "@type": "BlogPosting",
+          "headline": "Trimming Inkling 2 Mini to a 7B model",
+          "url": "https://rlkit.github.io/research-in-public/trinkling/",
+          "datePublished": "2026-12-23",
+          "description": "We pruned the 26.4B-parameter Inkling 2 Mini to 7.4B, converted it to a 4-bit vLLM checkpoint, and measured its speed and maths accuracy on one RTX 5090. No training yet."
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "rlkit",
+          "item": "https://rlkit.github.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Research in public"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="alternate" type="application/atom+xml" title="rlkit" href="https://rlkit.github.io/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
