@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/logo.webp" type="image/webp">
+<title>OrderUp: an RL environment for building a restaurant chatbot — rlkit</title>
+<meta name="description" content="OrderUp is a simulated restaurant for training order-taking agents: 25 menu items, eight tools, a GPT model as the customer with a hidden order and 31 kinds of twist, and a reward that checks the cart. 5,000 episodes ran in 18 minutes for about a cent each.">
+<meta name="author" content="Avinash Reddy">
+<meta name="keywords" content="OrderUp, reinforcement learning environment, tool calling, ordering agent, simulated customer, synthetic data, SFT data, reward">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://rlkit.github.io/research-in-public/orderup/">
+<meta name="theme-color" content="#3850f0">
+
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rlkit">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://rlkit.github.io/research-in-public/orderup/">
+<meta property="og:title" content="OrderUp: an RL environment for building a restaurant chatbot">
+<meta property="og:description" content="A simulated restaurant for training order-taking agents. 8 tools, 31 customer twists, a reward that checks the cart, about one cent per episode.">
+<meta property="og:image" content="https://rlkit.github.io/assets/research-in-public/orderup/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OrderUp: an RL environment for building a restaurant chatbot, by Avinash Reddy. 25 menu items, 8 tools, 31 twists, about one cent per episode.">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:author" content="Avinash Reddy">
+<meta property="article:section" content="Research in public">
+<meta property="article:tag" content="Reinforcement learning">
+<meta property="article:tag" content="Tool calling">
+<meta property="article:tag" content="Synthetic data">
+<meta property="article:tag" content="Simulated users">
+
+<!-- X / Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OrderUp: an RL environment for building a restaurant chatbot">
+<meta name="twitter:description" content="A simulated restaurant for training order-taking agents. 8 tools, 31 customer twists, a reward that checks the cart, about one cent per episode.">
+<meta name="twitter:image" content="https://rlkit.github.io/assets/research-in-public/orderup/og.png">
+<meta name="twitter:image:alt" content="OrderUp: an RL environment for building a restaurant chatbot, by Avinash Reddy. 25 menu items, 8 tools, 31 twists, about one cent per episode.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://rlkit.github.io/research-in-public/orderup/#post",
+      "mainEntityOfPage": "https://rlkit.github.io/research-in-public/orderup/",
+      "headline": "OrderUp: an RL environment for building a restaurant chatbot",
+      "description": "OrderUp is a simulated restaurant for training order-taking agents: 25 menu items, eight tools, a GPT model as the customer with a hidden order and 31 kinds of twist, and a reward that checks the cart. 5,000 episodes ran in 18 minutes for about a cent each.",
+      "image": "https://rlkit.github.io/assets/research-in-public/orderup/og.png",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-24",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "name": "Avinash Reddy", "url": "https://www.linkedin.com/in/avinashreddydev/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "rlkit",
+        "url": "https://rlkit.github.io/",
+        "logo": { "@type": "ImageObject", "url": "https://rlkit.github.io/assets/logo.webp" }
+      },
+      "keywords": "OrderUp, reinforcement learning environment, tool calling, ordering agent, simulated customer, synthetic data"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "rlkit", "item": "https://rlkit.github.io/" },
+        { "@type": "ListItem", "position": 2, "name": "Research in public", "item": "https://rlkit.github.io/research-in-public/" },
+        { "@type": "ListItem", "position": 3, "name": "OrderUp: an RL environment for building a restaurant chatbot" }
+      ]
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #0a1a35;
+    --text: #27344f;
+    --muted: #5a6680;
+    --line: rgba(10, 26, 53, 0.1);
+    --card: rgba(255, 255, 255, 0.78);
+    --accent: #3850f0;
+    --accent-2: #7b5cf5;
+    --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 18px/1.7 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); }
+
+  .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+  }
+  .glow { position: absolute; border-radius: 50%; filter: blur(110px); }
+  .glow.a { width: 520px; height: 520px; background: var(--accent); opacity: 0.18; top: -240px; left: -120px; }
+  .glow.b { width: 460px; height: 460px; background: var(--accent-2); opacity: 0.14; top: -120px; right: -160px; }
+
+  .progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 20;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transform-origin: 0 50%; transform: scaleX(0);
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid var(--line);
+  }
+  header .in { max-width: 1040px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: block; line-height: 0; }
+  .logo img { height: 40px; width: auto; }
+  nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  nav a { font-size: 15px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  nav a:hover { color: var(--fg); }
+  nav a[aria-current] { color: var(--fg); font-weight: 600; }
+
+  .wide { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .col { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  .top { padding: 72px 0 12px; }
+  .crumbs { font: 13px var(--mono); color: var(--muted); margin-bottom: 22px; }
+  .crumbs a { color: var(--muted); text-decoration: none; }
+  .crumbs a:hover { color: var(--accent); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 14px; margin-bottom: 22px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card);
+    font: 13px var(--mono); color: var(--muted);
+  }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  h1 {
+    font-size: clamp(36px, 5.6vw, 62px);
+    font-weight: 700; line-height: 1.03; letter-spacing: -0.04em;
+    color: var(--fg);
+    margin: 0 0 22px;
+  }
+  .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .dek { font-size: 22px; line-height: 1.45; color: var(--muted); margin: 0 0 28px; }
+  .authors { font-size: 17px; color: var(--fg); margin: 0 0 4px; }
+  .authors a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+  .authors a:hover { color: var(--accent); border-color: var(--accent); }
+  .authors sup { color: var(--muted); font-size: 11px; }
+  .affil { font-size: 14px; color: var(--muted); margin: 0 0 26px; }
+  .byline { display: flex; align-items: center; gap: 14px; margin: 0 0 26px; }
+  .byline .authors { margin: 0 0 2px; }
+  .byline .affil { margin: 0; }
+  .byline .photo { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 1px solid var(--line); display: block; }
+  .byline .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 39% 30%; transform: scale(1.5); transform-origin: 39% 30%; display: block; }
+  .links { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 12px; }
+  a.hf { display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--fg); text-decoration: none; font: 600 15px var(--sans); transition: border-color .2s, box-shadow .2s; }
+  a.hf:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(56, 80, 240, 0.12); }
+  a.hf small { display: block; font: 500 12.5px var(--mono); color: var(--muted); margin-top: 1px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    font-weight: 600; font-size: 15px; text-decoration: none;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: rgba(10, 26, 53, 0.35); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { box-shadow: 0 8px 30px -8px var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 48px auto 0; }
+  .stat {
+    padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 12px 32px -18px rgba(10, 26, 53, 0.18);
+  }
+  .stat b { display: block; font: 700 40px/1 var(--sans); letter-spacing: -0.04em; color: var(--fg); margin-bottom: 8px; }
+  .stat b small { font-size: 20px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+  .stat span { font-size: 14px; line-height: 1.45; color: var(--muted); display: block; }
+
+  article { padding-top: 24px; }
+  h2 { font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--fg); margin: 72px 0 16px; }
+  h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); margin: 36px 0 8px; }
+  p { margin: 0 0 20px; }
+  strong { color: var(--fg); }
+  code { font: 0.86em var(--mono); background: rgba(56, 80, 240, 0.07); padding: 2px 6px; border-radius: 6px; color: var(--fg); }
+  blockquote {
+    margin: 28px 0; padding: 18px 22px;
+    border-left: 3px solid var(--accent); border-radius: 0 14px 14px 0;
+    background: rgba(56, 80, 240, 0.05);
+    color: var(--fg); font-size: 19px;
+  }
+  blockquote cite { display: block; margin-top: 8px; font: normal 13px var(--mono); color: var(--muted); }
+
+  figure { margin: 40px auto; }
+  figure .frame {
+    padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff;
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 24px 60px -30px rgba(56, 80, 240, 0.35);
+  }
+  figure img { display: block; width: 100%; height: auto; }
+  figure.narrow { max-width: 560px; }
+  .rollouts { display: grid; gap: 18px; }
+  .rollouts span { display: block; font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  figcaption { font-size: 14.5px; line-height: 1.55; color: var(--muted); padding: 14px 6px 0; }
+  figcaption b { color: var(--fg); }
+
+  ol.steps { list-style: none; counter-reset: s; margin: 28px 0; padding: 0; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; position: relative;
+    padding: 18px 20px 18px 66px;
+    border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+  }
+  ol.steps li::before {
+    content: counter(s, decimal-leading-zero);
+    position: absolute; left: 20px; top: 20px;
+    font: 600 14px var(--mono); color: var(--accent);
+  }
+  ol.steps b { color: var(--fg); display: block; margin-bottom: 2px; }
+
+  .table { overflow-x: auto; margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+  tr.ours td { background: rgba(56, 80, 240, 0.05); }
+
+  ul { padding-left: 22px; margin: 0 0 20px; }
+  li { margin-bottom: 8px; }
+
+  pre {
+    margin: 20px 0; padding: 20px; overflow-x: auto;
+    border-radius: 16px; background: #0a1a35; color: #dfe6ff;
+    font: 13.5px/1.6 var(--mono);
+  }
+  .credit { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 56px; padding-top: 22px; }
+
+  footer { margin-top: 80px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  footer .in { max-width: 1040px; margin: 0 auto; padding: 28px 24px 44px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer nav a { font-size: 14px; }
+
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .top { padding-top: 48px; }
+    h2 { margin-top: 56px; font-size: 27px; }
+    figure .frame { padding: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .ms { font: 600 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 80px 0 -62px; scroll-margin-top: 100px; }
+  .ms.next { color: var(--accent-2); }
+  .milestones { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 10px; }
+  .milestones li { margin: 0; }
+  .milestones a { display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; align-items: baseline; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-decoration: none; color: var(--fg); transition: border-color 0.2s, transform 0.2s; }
+  .milestones a:hover { border-color: rgba(10, 26, 53, 0.35); transform: translateY(-1px); }
+  .milestones time { font: 13px var(--mono); color: var(--muted); }
+  .milestones b { font-weight: 600; }
+  .milestones b small { display: block; font-weight: 400; font-size: 14.5px; color: var(--muted); }
+  .milestones i { font: normal 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56, 80, 240, 0.3); color: var(--accent); background: rgba(56, 80, 240, 0.06); }
+  .milestones i.next { border-color: rgba(123, 92, 245, 0.35); color: var(--accent-2); background: rgba(123, 92, 245, 0.07); }
+  @media (max-width: 640px) { .milestones a { grid-template-columns: 1fr auto; } .milestones time { grid-column: 1 / -1; } }
+  sup.ref { font-size: 12px; line-height: 0; }
+  sup.ref a { text-decoration: none; font-family: var(--mono); }
+  ol.refs { padding-left: 26px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  ol.refs li { margin-bottom: 10px; scroll-margin-top: 100px; }
+  ol.refs li::marker { font: 13px var(--mono); color: var(--accent); }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .table td:first-child { white-space: normal; }
+  .cap { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin-top: -14px; }
+  pre.plain { background: rgba(10, 26, 53, 0.04); color: var(--fg); border: 1px solid var(--line); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="glow a"></div><div class="glow b"></div></div>
+<div class="progress"></div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="../../" aria-label="rlkit home"><img src="../../assets/logo-transparent.png" alt="rlkit" width="174" height="66"></a>
+    <nav>
+      <a href="../../#research">Research</a>
+      <a href="../../#publications">Publications</a>
+      <a href="../../blog/">Blog</a>
+      <a href="../../research-in-public/" aria-current="page">Research in public</a>
+      <a href="../../#researchers">Researchers</a>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article>
+  <div class="col top">
+    <div class="crumbs" data-in><a href="../../">rlkit</a> / <a href="../">Research in public</a></div>
+    <div class="badge" data-in><i></i>Environment · 24 Dec 2026</div>
+    <h1 data-in><span class="grad">OrderUp</span>: an RL environment for building a restaurant chatbot</h1>
+    <p class="dek" data-in>OrderUp is a simulated restaurant for training agents that take food orders. One model takes the order with tools, another plays a customer with a hidden order and a script of awkward behaviour, and the environment scores the cart at the end. It produced the 5,000 conversations behind <a href="../trinkling-order/">our ordering agent</a>, in 18 minutes, for about a cent each.</p>
+    <div class="byline" data-in>
+      <a class="photo" href="https://www.linkedin.com/in/avinashreddydev/" rel="author" aria-label="Avinash Reddy"><img src="../../assets/researcher-profiles/avinashreddy.jpeg" alt="Avinash Reddy" width="400" height="400"></a>
+      <div>
+        <p class="authors"><a href="https://www.linkedin.com/in/avinashreddydev/" rel="author">Avinash Reddy</a></p>
+        <p class="affil">rlkit</p>
+      </div>
+    </div>
+    <p class="links" data-in><a class="hf" href="https://github.com/rlkit/orderup-env"><img src="../../assets/research-in-public/orderup/github-mark.svg" alt="GitHub" width="24" height="24"><span>Code on GitHub<small>rlkit/orderup-env</small></span></a> <a class="hf" href="https://huggingface.co/datasets/rlkit/orderagent-sft"><img src="../../assets/research-in-public/trinkling-order/hf-logo.svg" alt="Hugging Face" width="26" height="24"><span>Dataset on Hugging Face<small>rlkit/orderagent-sft</small></span></a> <a class="hf" href="../trinkling-order/"><span>The model trained on it<small>Trinkling order agent</small></span></a></p>
+  </div>
+
+  <div class="wide">
+    <div class="stats" data-stagger>
+      <div class="stat"><b>8</b><span>tools the agent can call, over a menu of 25 items that changes with the day of the week</span></div>
+      <div class="stat"><b>31</b><span>kinds of twist a simulated customer can act out, up to four per conversation</span></div>
+      <div class="stat"><b>18<small> min</small></b><span>to run 5,000 episodes, 48 at a time, with no failed API calls</span></div>
+      <div class="stat"><b>1<small> cent</small></b><span>per episode: $48.86 for 5,000, of which 85% is the customer model</span></div>
+    </div>
+  </div>
+
+    <div class="col">
+      <h2 data-reveal>Why build an environment for this</h2>
+      <p data-reveal>We wanted a small model that takes restaurant orders by text. Training one needs thousands of conversations in which the order was taken correctly, and a way to tell whether it was. Nobody has that data for our menu, and reading conversations by hand does not scale.</p>
+      <p data-reveal>So we built the restaurant. <strong>OrderUp gives the agent a real menu and a real cart, puts a simulated customer in front of it, and checks the result against what that customer wanted.</strong> The same environment generates training data now and gives a reward for reinforcement learning later.</p>
+    </div>
+
+    <figure class="wide" data-reveal style="max-width:960px">
+      <div class="frame"><img src="../../assets/research-in-public/orderup/episode.gif" alt="Animation of one OrderUp episode in three panels. The customer asks for two Factory Special Chicken, the agent searches the menu and adds them to the cart, the customer changes their mind to one Mutton Fry, the agent empties the cart and adds it, places the order, and the episode is scored with a reward of 0.96." width="1080" height="608" loading="lazy"></div>
+      <figcaption><b>Figure 1.</b> One real episode (seed 5909). The customer was told to ask for chicken first and then change their mind. The agent never sees the hidden goal, and the customer never sees the tool calls. One extra menu lookup by the agent is left out to fit the frame.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h2 data-reveal>The restaurant</h2>
+      <p data-reveal>The menu comes from photos of a biryani restaurant's menu board: 25 items in five categories, priced in rupees.</p>
+      <ul data-reveal>
+        <li><strong>Sizes.</strong> Biryani and pulav come as single, full or family, each with its own price. Starters and extras have one price and take no size.</li>
+        <li><strong>Days.</strong> Mutton dishes are served on Wednesday, Friday and Sunday. Pulav is served on the other four days. A dish can be on the menu and still not be available today.</li>
+        <li><strong>A cart.</strong> Lines with quantities and sizes, a running total, and a placed flag. This is the state the reward reads.</li>
+      </ul>
+
+      <h2 data-reveal>Eight tools</h2>
+      <p data-reveal>The agent acts only through function calls in the OpenAI tool format, so any model behind an OpenAI-compatible endpoint can be plugged in.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Tool</th><th>What it does</th><th class="n">Calls in 5,000 episodes</th></tr></thead>
+          <tbody>
+            <tr><td><code>search_menu</code></td><td>Fuzzy search by name</td><td class="n">14,663</td></tr>
+            <tr><td><code>get_menu</code></td><td>List the menu, or one category</td><td class="n">2,720</td></tr>
+            <tr><td><code>add_item</code></td><td>Add an item, with quantity and size</td><td class="n">15,315</td></tr>
+            <tr><td><code>update_item</code></td><td>Change the quantity of a cart line</td><td class="n">821</td></tr>
+            <tr><td><code>remove_item</code></td><td>Remove a cart line</td><td class="n">848</td></tr>
+            <tr><td><code>view_cart</code></td><td>Show the cart and total</td><td class="n">1,265</td></tr>
+            <tr><td><code>place_order</code></td><td>Place the order</td><td class="n">4,997</td></tr>
+            <tr><td><code>send_payment_link</code></td><td>Send a payment link to a mobile number (simulated)</td><td class="n">3,497</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>An episode averages 8.8 tool calls. Nothing is ever sent to a phone; the tool only records the number.</p>
+
+      <h3 data-reveal>Strict tools, helpful errors</h3>
+      <p data-reveal>The tools reject anything that is not exactly right: an unknown item, a missing size, a size on an item that has none, a cart line that does not exist. Each rejection comes back as an error that says what to do instead, and each one is counted.</p>
+<pre data-reveal>update_item(item_id="prawns-fry-biryani", quantity=1, size="full")
+
+{"error": "That item and size is not in the cart. The cart has:
+  prawns-fry-biryani (family). To change a size, remove the old
+  line and add the new size."}</pre>
+      <p data-reveal>Strictness is what makes the count meaningful. A rejected call is a precise, automatic signal that the agent did something wrong, even when it recovers and the order still comes out right.</p>
+
+      <p data-reveal>Menu search is fuzzy: it tolerates typos and other names for a dish, and says "We do not serve it" when nothing matches.</p>
+
+      <h2 data-reveal>The customer</h2>
+      <p data-reveal>A GPT model plays the customer. It gets a scenario to act out and replies in character. It sees only the conversation, never the agent's tool calls or reasoning.</p>
+      <p data-reveal>Every scenario is built from a single integer seed, so any customer can be recreated exactly.</p>
+    </div>
+
+    <figure class="wide" data-reveal style="max-width:960px">
+      <div class="frame"><img src="../../assets/research-in-public/orderup/scenarios.gif" alt="Animation cycling through seven scenario seeds. Each seed produces a day of the week, a persona with a tone and message length and Indian or US English, a hidden order of one to three lines, a payment method, and two or three twists such as swap item, asks price first, or wrong phone corrected." width="1080" height="608" loading="lazy"></div>
+      <figcaption><b>Figure 2.</b> Seven real seeds and the customers they produce. The seed fixes the day, the persona, the hidden order, how they pay, and which twists they act out.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p data-reveal>A scenario fixes four things.</p>
+      <ul data-reveal>
+        <li><strong>A hidden order.</strong> One to six lines, valid for that day.</li>
+        <li><strong>A persona.</strong> Tone, message length, and Indian or US English, in equal shares.</li>
+        <li><strong>A way to pay.</strong> A link to a made-up mobile number in 70% of scenarios, cash in the rest.</li>
+        <li><strong>Twists.</strong> Zero to four behaviours that make the conversation harder.</li>
+      </ul>
+      <p data-reveal>The twists are the point. A customer who states the order once and says yes teaches a model very little.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Family</th><th>What the customer does</th></tr></thead>
+          <tbody>
+            <tr><td>Changes of mind</td><td>Swaps an item, changes a size or quantity, adds something and then removes it, adds one more thing at the end</td></tr>
+            <tr><td>Vague requests</td><td>Starts vague, uses nicknames, describes a dish instead of naming it, says "large" instead of "family"</td></tr>
+            <tr><td>Not available</td><td>Asks for a dish not served today and drops it or takes a substitute, or asks for something not on the menu at all</td></tr>
+            <tr><td>Questions</td><td>Asks the price first, the total, what is available, for vegetarian options, for a recommendation, for a discount</td></tr>
+            <tr><td>Payment trouble</td><td>Gives a wrong phone number and corrects it, or switches from link to cash</td></tr>
+            <tr><td>Pacing and noise</td><td>One item per message, everything at once, typos, off-topic remarks, hesitates when asked to confirm</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>31 twists in all. A builder keeps combinations consistent, so a customer is never told to both drop an item and keep it.</p>
+
+      <h2 data-reveal>How an episode runs</h2>
+      <ol class="steps" data-stagger>
+        <li><b>A seed builds the scenario.</b>Day, hidden order, persona, payment and twists.</li>
+        <li><b>The customer speaks first.</b>The agent starts with only the system prompt, the tool list and that first message.</li>
+        <li><b>The agent acts.</b>It can call tools for up to 12 rounds. The environment runs each call against the cart and returns the result. The turn ends when the agent writes a reply.</li>
+        <li><b>The customer answers.</b>Steps 3 and 4 repeat. There is no length limit other than a safety cap of 40 customer turns.</li>
+        <li><b>The customer ends it.</b>It signs off with <code>[DONE]</code> once the order and payment are settled, or <code>[LEAVE]</code> if it gives up. The agent gets the last word.</li>
+        <li><b>The environment scores it.</b>From the final cart and the payment links recorded, not from the wording.</li>
+      </ol>
+
+      <h2 data-reveal>The reward</h2>
+      <p data-reveal>The reward is one number at the end of the episode. No model judges the conversation.</p>
+<pre data-reveal>reward = 1.0   if order and payment match the hidden goal
+         0.0   otherwise
+       − 0.1   × rejected tool calls
+       − 0.01  × customer turns        (never below −1)</pre>
+      <ul data-reveal>
+        <li><strong>Order.</strong> The placed cart must equal the hidden order, line for line, with sizes and quantities.</li>
+        <li><strong>Payment.</strong> A link customer must get a link to their own number and no other. A cash customer must get none.</li>
+        <li><strong>Cleanliness.</strong> Every rejected call costs a tenth, so recovering from a mistake scores lower than not making it.</li>
+        <li><strong>Length.</strong> Every customer turn costs a hundredth, so a short correct conversation beats a long one.</li>
+      </ul>
+
+      <h3 data-reveal>In RL terms</h3>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Part</th><th>In OrderUp</th></tr></thead>
+          <tbody>
+            <tr><td>State</td><td>The cart, the day, whether the order is placed, payment links sent, and the conversation so far</td></tr>
+            <tr><td>Action</td><td>One agent message: tool calls, or a reply to the customer</td></tr>
+            <tr><td>Observation</td><td>The customer's messages and the tool results</td></tr>
+            <tr><td>Episode end</td><td>The customer signs off or gives up, or the turn cap is reached</td></tr>
+            <tr><td>Reward</td><td>One value at the end, from the cart and payment</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>The customer is part of the environment, and it is a sampled language model, so the environment is stochastic: the same seed gives the same scenario but not the same words.</p>
+
+      <h2 data-reveal>One log, three uses</h2>
+      <p data-reveal>Each episode is written as one line of JSON: the seed, the scenario, every message with its reasoning and tool calls, the final order, the reward, and the token counts and cost of both models.</p>
+      <ul data-reveal>
+        <li><strong>Training data.</strong> An exporter keeps episodes with the right order, the right payment, no rejected call and no reply cut short, and writes them as chat-format JSONL split by hidden order.</li>
+        <li><strong>Evaluation.</strong> Because scenarios come from seeds, two models can face exactly the same customers. That is how the trained model was compared with its teacher.</li>
+        <li><strong>Inspection.</strong> A small web viewer reads the same log: totals per run, why episodes were rejected, and every conversation with its tool calls beside the order wanted and the order placed.</li>
+      </ul>
+
+      <h2 data-reveal>The first large run</h2>
+      <p data-reveal>We ran seeds 1000 to 5999 with a 26.4B open model as the agent, 48 episodes at a time. Episodes are independent, so the run is a thread pool, and an interrupted run resumes from the seeds it has not finished.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>5,000 episodes</th><th class="n">Value</th></tr></thead>
+          <tbody>
+            <tr><td>Wall time</td><td class="n">about 18 minutes</td></tr>
+            <tr><td>Correct order and payment</td><td class="n">4,991 (99.8%)</td></tr>
+            <tr><td>Kept as training data</td><td class="n">4,841 (96.8%)</td></tr>
+            <tr><td>Left out for a rejected tool call</td><td class="n">150</td></tr>
+            <tr><td>Mean reward</td><td class="n">0.942</td></tr>
+            <tr><td>Mean customer turns</td><td class="n">5.3</td></tr>
+            <tr><td>Mean conversation length</td><td class="n">about 3,900 tokens</td></tr>
+            <tr class="ours"><td>Cost</td><td class="n">$48.86: $7.34 agent, $41.52 customer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>The kept conversations are public as <a href="https://huggingface.co/datasets/rlkit/orderagent-sft">rlkit/orderagent-sft</a>: 3,859 for training, 514 for validation and 468 held out, 18.6 million tokens in all.</p>
+
+      <h2 data-reveal>What we learned building it</h2>
+      <ul data-reveal>
+        <li><strong>The customer is the expensive part.</strong> The agent re-reads the conversation at every step, but most of that is billed at a cached rate. The customer model costs more per token and makes up 85% of the bill.</li>
+        <li><strong>One tool mistake dominates.</strong> Almost every rejected call is the agent trying to change a line's size with <code>update_item</code>, which only changes quantity. The environment found this by counting, not by anyone reading logs.</li>
+        <li><strong>A token cap silently breaks episodes.</strong> With replies capped at 2,048 tokens, one conversation died because the agent's reasoning hit the cap three times and returned nothing. We raised the cap and let conversations run to their natural end.</li>
+        <li><strong>A simulated customer needs an exit.</strong> Without an explicit way to say "I am done" or "I give up", conversations either stop too early or never stop.</li>
+        <li><strong>The agent client must not guess its endpoint.</strong> A default base URL in the environment once sent requests to the wrong service. Every client now gets its address and its key explicitly.</li>
+      </ul>
+
+      <h3 data-reveal>What it does not do yet</h3>
+      <ul data-reveal>
+        <li><strong>One restaurant.</strong> One menu, one set of tools. Nothing here measures whether an agent trained in it can take orders anywhere else.</li>
+        <li><strong>The customer is a model.</strong> It follows a script. Real customers are less tidy, and we have not compared the two.</li>
+        <li><strong>Every scenario ends in an order.</strong> There is no customer who should leave without buying, and no pickup or delivery choice.</li>
+        <li><strong>Four menu entries are uncertain.</strong> A few prices were hard to read in the source photos and are best guesses.</li>
+        <li><strong>The reward is sparse.</strong> It arrives once, at the end. That is enough to filter data; whether it is enough for reinforcement learning is the next thing to find out.</li>
+      </ul>
+
+      <h2 data-reveal id="next">What comes next</h2>
+      <p data-reveal>The first use of OrderUp was supervised: generate conversations with a strong model, keep the correct ones, and <a href="../trinkling-order/">train a small model on them</a>. That small model now gets 97.3% of held-out orders right, but has a tool call rejected in one conversation in ten, where its teacher manages one in thirty-three.</p>
+      <p data-reveal>Rejected calls and long conversations are exactly what the reward penalises. The next step is to let the small model play episodes itself and train on its own reward. The code is on GitHub at <a href="https://github.com/rlkit/orderup-env">rlkit/orderup-env</a>, and the dataset is public on Hugging Face.</p>
+
+      <h2 data-reveal id="follow-up">Follow-up</h2>
+      <p data-reveal>The customers in this version are awkward but cooperative. The next version of OrderUp adds customers who are harder to serve.</p>
+      <ul data-reveal>
+        <li><strong>Rude customers.</strong> Curt, impatient or insulting, to test whether the agent stays polite and still gets the order right.</li>
+        <li><strong>Customers who ask out-of-context questions.</strong> Questions that have nothing to do with ordering, to test whether the agent declines briefly and steers back to the order.</li>
+      </ul>
+      <p data-reveal>Both need a reward that looks beyond the cart, because the right behaviour is partly in how the agent replies. We will report how we score that when we add them.</p>
+
+      <h2 data-reveal id="cite">Cite this note</h2>
+<pre data-reveal>@misc{reddy2026orderup,
+  title        = {OrderUp: An RL Environment for Building a Restaurant Chatbot},
+  author       = {Reddy, Avinash},
+  year         = {2026},
+  month        = dec,
+  howpublished = {rlkit, Research in public},
+  url          = {https://rlkit.github.io/research-in-public/orderup/}
+}</pre>
+      <p class="credit">This is a research note, not a peer-reviewed paper. All numbers are from a single run of 5,000 episodes on 24 Dec 2026, summed from the episode logs.</p>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="in">
+    <a href="../../">rlkit</a>
+    <nav>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import { animate, inView, scroll, stagger } from "https://cdn.jsdelivr.net/npm/motion@12/+esm";
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = [0.2, 0.8, 0.2, 1];
+
+scroll(animate(".progress", { scaleX: [0, 1] }, { ease: "linear" }));
+
+if (!reduced) {
+  animate("[data-in]", { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, delay: stagger(0.08), ease });
+  animate(".glow.a", { x: [0, 90], y: [0, 50] }, { duration: 14, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+  animate(".glow.b", { x: [0, -70], y: [0, 70] }, { duration: 18, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+
+  document.querySelectorAll("[data-reveal]").forEach((el) => {
+    el.style.opacity = 0;
+    inView(el, () => { animate(el, { opacity: [0, 1], y: [22, 0] }, { duration: 0.6, ease }); }, { amount: 0.15 });
+  });
+  document.querySelectorAll("[data-stagger]").forEach((group) => {
+    const items = Array.from(group.children);
+    items.forEach((item) => { item.style.opacity = 0; });
+    inView(group, () => { animate(items, { opacity: [0, 1], y: [22, 0] }, { duration: 0.55, delay: stagger(0.09), ease }); }, { amount: 0.15 });
+  });
+}
+</script>
+</body>
+</html>
