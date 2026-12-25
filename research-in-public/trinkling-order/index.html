@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../assets/logo.webp" type="image/webp">
+<title>Training a restaurant ordering agent for $69 — rlkit</title>
+<meta name="description" content="We generated 5,000 ordering conversations with Inkling 2 Mini as the agent and trained our pruned 7.4B model on them for 73 minutes on one GPU. It places the right order in 97% of held-out conversations, for about $69.">
+<meta name="author" content="Avinash Reddy">
+<meta name="keywords" content="Trinkling, Inkling 2 Mini, distillation, tool calling, ordering agent, synthetic data, NeMo AutoModel, vLLM, training cost">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://rlkit.github.io/research-in-public/trinkling-order/">
+<meta name="theme-color" content="#3850f0">
+
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rlkit">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://rlkit.github.io/research-in-public/trinkling-order/">
+<meta property="og:title" content="Training a restaurant ordering agent for $69">
+<meta property="og:description" content="5,000 simulated conversations, 73 minutes on one GPU, 97% correct orders on held-out scenarios. About $69 in total.">
+<meta property="og:image" content="https://rlkit.github.io/assets/research-in-public/trinkling-order/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Training a restaurant ordering agent for $69, by Avinash Reddy. A cost breakdown: $48.86 for data, $3.90 for evaluation, about $15 of GPU time, about $69 in total.">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:author" content="Avinash Reddy">
+<meta property="article:section" content="Research in public">
+<meta property="article:tag" content="Knowledge distillation">
+<meta property="article:tag" content="Tool calling">
+<meta property="article:tag" content="Synthetic data">
+<meta property="article:tag" content="vLLM">
+
+<!-- X / Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Training a restaurant ordering agent for $69">
+<meta name="twitter:description" content="5,000 simulated conversations, 73 minutes on one GPU, 97% correct orders on held-out scenarios. About $69 in total.">
+<meta name="twitter:image" content="https://rlkit.github.io/assets/research-in-public/trinkling-order/og.png">
+<meta name="twitter:image:alt" content="Training a restaurant ordering agent for $69, by Avinash Reddy. A cost breakdown: $48.86 for data, $3.90 for evaluation, about $15 of GPU time, about $69 in total.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://rlkit.github.io/research-in-public/trinkling-order/#post",
+      "mainEntityOfPage": "https://rlkit.github.io/research-in-public/trinkling-order/",
+      "headline": "Training a restaurant ordering agent for $69",
+      "description": "We generated 5,000 ordering conversations with Inkling 2 Mini as the agent and trained our pruned 7.4B model on them for 73 minutes on one GPU. It places the right order in 97% of held-out conversations, for about $69.",
+      "image": "https://rlkit.github.io/assets/research-in-public/trinkling-order/og.png",
+      "datePublished": "2026-12-24",
+      "dateModified": "2026-12-24",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "name": "Avinash Reddy", "url": "https://www.linkedin.com/in/avinashreddydev/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "rlkit",
+        "url": "https://rlkit.github.io/",
+        "logo": { "@type": "ImageObject", "url": "https://rlkit.github.io/assets/logo.webp" }
+      },
+      "keywords": "Trinkling, Inkling 2 Mini, distillation, tool calling, ordering agent, synthetic data, training cost"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "rlkit", "item": "https://rlkit.github.io/" },
+        { "@type": "ListItem", "position": 2, "name": "Research in public", "item": "https://rlkit.github.io/research-in-public/" },
+        { "@type": "ListItem", "position": 3, "name": "Training a restaurant ordering agent for $69" }
+      ]
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #0a1a35;
+    --text: #27344f;
+    --muted: #5a6680;
+    --line: rgba(10, 26, 53, 0.1);
+    --card: rgba(255, 255, 255, 0.78);
+    --accent: #3850f0;
+    --accent-2: #7b5cf5;
+    --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 18px/1.7 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); }
+
+  .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 20%, transparent 75%);
+  }
+  .glow { position: absolute; border-radius: 50%; filter: blur(110px); }
+  .glow.a { width: 520px; height: 520px; background: var(--accent); opacity: 0.18; top: -240px; left: -120px; }
+  .glow.b { width: 460px; height: 460px; background: var(--accent-2); opacity: 0.14; top: -120px; right: -160px; }
+
+  .progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 20;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transform-origin: 0 50%; transform: scaleX(0);
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid var(--line);
+  }
+  header .in { max-width: 1040px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: block; line-height: 0; }
+  .logo img { height: 40px; width: auto; }
+  nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  nav a { font-size: 15px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  nav a:hover { color: var(--fg); }
+  nav a[aria-current] { color: var(--fg); font-weight: 600; }
+
+  .wide { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .col { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  .top { padding: 72px 0 12px; }
+  .crumbs { font: 13px var(--mono); color: var(--muted); margin-bottom: 22px; }
+  .crumbs a { color: var(--muted); text-decoration: none; }
+  .crumbs a:hover { color: var(--accent); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 14px; margin-bottom: 22px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card);
+    font: 13px var(--mono); color: var(--muted);
+  }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  h1 {
+    font-size: clamp(36px, 5.6vw, 62px);
+    font-weight: 700; line-height: 1.03; letter-spacing: -0.04em;
+    color: var(--fg);
+    margin: 0 0 22px;
+  }
+  .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .dek { font-size: 22px; line-height: 1.45; color: var(--muted); margin: 0 0 28px; }
+  .authors { font-size: 17px; color: var(--fg); margin: 0 0 4px; }
+  .authors a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+  .authors a:hover { color: var(--accent); border-color: var(--accent); }
+  .authors sup { color: var(--muted); font-size: 11px; }
+  .affil { font-size: 14px; color: var(--muted); margin: 0 0 26px; }
+  .byline { display: flex; align-items: center; gap: 14px; margin: 0 0 26px; }
+  .byline .authors { margin: 0 0 2px; }
+  .byline .affil { margin: 0; }
+  .byline .photo { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 1px solid var(--line); display: block; }
+  .byline .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 39% 30%; transform: scale(1.5); transform-origin: 39% 30%; display: block; }
+  .links { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 12px; }
+  a.hf { display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--fg); text-decoration: none; font: 600 15px var(--sans); transition: border-color .2s, box-shadow .2s; }
+  a.hf:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(56, 80, 240, 0.12); }
+  a.hf small { display: block; font: 500 12.5px var(--mono); color: var(--muted); margin-top: 1px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    font-weight: 600; font-size: 15px; text-decoration: none;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: rgba(10, 26, 53, 0.35); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { box-shadow: 0 8px 30px -8px var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 48px auto 0; }
+  .stat {
+    padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 12px 32px -18px rgba(10, 26, 53, 0.18);
+  }
+  .stat b { display: block; font: 700 40px/1 var(--sans); letter-spacing: -0.04em; color: var(--fg); margin-bottom: 8px; }
+  .stat b small { font-size: 20px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+  .stat span { font-size: 14px; line-height: 1.45; color: var(--muted); display: block; }
+
+  article { padding-top: 24px; }
+  h2 { font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--fg); margin: 72px 0 16px; }
+  h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); margin: 36px 0 8px; }
+  p { margin: 0 0 20px; }
+  strong { color: var(--fg); }
+  code { font: 0.86em var(--mono); background: rgba(56, 80, 240, 0.07); padding: 2px 6px; border-radius: 6px; color: var(--fg); }
+  blockquote {
+    margin: 28px 0; padding: 18px 22px;
+    border-left: 3px solid var(--accent); border-radius: 0 14px 14px 0;
+    background: rgba(56, 80, 240, 0.05);
+    color: var(--fg); font-size: 19px;
+  }
+  blockquote cite { display: block; margin-top: 8px; font: normal 13px var(--mono); color: var(--muted); }
+
+  figure { margin: 40px auto; }
+  figure .frame {
+    padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff;
+    box-shadow: 0 1px 2px rgba(10, 26, 53, 0.04), 0 24px 60px -30px rgba(56, 80, 240, 0.35);
+  }
+  figure img { display: block; width: 100%; height: auto; }
+  figure.narrow { max-width: 560px; }
+  .rollouts { display: grid; gap: 18px; }
+  .rollouts span { display: block; font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  figcaption { font-size: 14.5px; line-height: 1.55; color: var(--muted); padding: 14px 6px 0; }
+  figcaption b { color: var(--fg); }
+
+  ol.steps { list-style: none; counter-reset: s; margin: 28px 0; padding: 0; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; position: relative;
+    padding: 18px 20px 18px 66px;
+    border: 1px solid var(--line); border-radius: 16px; background: var(--card);
+  }
+  ol.steps li::before {
+    content: counter(s, decimal-leading-zero);
+    position: absolute; left: 20px; top: 20px;
+    font: 600 14px var(--mono); color: var(--accent);
+  }
+  ol.steps b { color: var(--fg); display: block; margin-bottom: 2px; }
+
+  .table { overflow-x: auto; margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 12.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+  tr.ours td { background: rgba(56, 80, 240, 0.05); }
+
+  ul { padding-left: 22px; margin: 0 0 20px; }
+  li { margin-bottom: 8px; }
+
+  pre {
+    margin: 20px 0; padding: 20px; overflow-x: auto;
+    border-radius: 16px; background: #0a1a35; color: #dfe6ff;
+    font: 13.5px/1.6 var(--mono);
+  }
+  .credit { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 56px; padding-top: 22px; }
+
+  footer { margin-top: 80px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  footer .in { max-width: 1040px; margin: 0 auto; padding: 28px 24px 44px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer nav a { font-size: 14px; }
+
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .top { padding-top: 48px; }
+    h2 { margin-top: 56px; font-size: 27px; }
+    figure .frame { padding: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  .ms { font: 600 13px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 80px 0 -62px; scroll-margin-top: 100px; }
+  .ms.next { color: var(--accent-2); }
+  .milestones { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 10px; }
+  .milestones li { margin: 0; }
+  .milestones a { display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; align-items: baseline; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-decoration: none; color: var(--fg); transition: border-color 0.2s, transform 0.2s; }
+  .milestones a:hover { border-color: rgba(10, 26, 53, 0.35); transform: translateY(-1px); }
+  .milestones time { font: 13px var(--mono); color: var(--muted); }
+  .milestones b { font-weight: 600; }
+  .milestones b small { display: block; font-weight: 400; font-size: 14.5px; color: var(--muted); }
+  .milestones i { font: normal 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56, 80, 240, 0.3); color: var(--accent); background: rgba(56, 80, 240, 0.06); }
+  .milestones i.next { border-color: rgba(123, 92, 245, 0.35); color: var(--accent-2); background: rgba(123, 92, 245, 0.07); }
+  @media (max-width: 640px) { .milestones a { grid-template-columns: 1fr auto; } .milestones time { grid-column: 1 / -1; } }
+  sup.ref { font-size: 12px; line-height: 0; }
+  sup.ref a { text-decoration: none; font-family: var(--mono); }
+  ol.refs { padding-left: 26px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  ol.refs li { margin-bottom: 10px; scroll-margin-top: 100px; }
+  ol.refs li::marker { font: 13px var(--mono); color: var(--accent); }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .table td:first-child { white-space: normal; }
+  .cap { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin-top: -14px; }
+  pre.plain { background: rgba(10, 26, 53, 0.04); color: var(--fg); border: 1px solid var(--line); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="glow a"></div><div class="glow b"></div></div>
+<div class="progress"></div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="../../" aria-label="rlkit home"><img src="../../assets/logo-transparent.png" alt="rlkit" width="174" height="66"></a>
+    <nav>
+      <a href="../../#research">Research</a>
+      <a href="../../#publications">Publications</a>
+      <a href="../../blog/">Blog</a>
+      <a href="../../research-in-public/" aria-current="page">Research in public</a>
+      <a href="../../#researchers">Researchers</a>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article>
+  <div class="col top">
+    <div class="crumbs" data-in><a href="../../">rlkit</a> / <a href="../">Research in public</a></div>
+    <div class="badge" data-in><i></i>Milestone 2 · 24 Dec 2026</div>
+    <h1 data-in>Training a <span class="grad">restaurant ordering agent</span> for <span class="grad">$69</span></h1>
+    <p class="dek" data-in>We took the 7.4B model we pruned in the last post, generated 5,000 ordering conversations with the original model as the agent, and trained the small model on them for 73 minutes on one GPU. It now places the right order in 97% of 480 held-out conversations. The whole thing cost about $69.</p>
+    <div class="byline" data-in>
+      <a class="photo" href="https://www.linkedin.com/in/avinashreddydev/" rel="author" aria-label="Avinash Reddy"><img src="../../assets/researcher-profiles/avinashreddy.jpeg" alt="Avinash Reddy" width="400" height="400"></a>
+      <div>
+        <p class="authors"><a href="https://www.linkedin.com/in/avinashreddydev/" rel="author">Avinash Reddy</a></p>
+        <p class="affil">rlkit</p>
+      </div>
+    </div>
+    <p class="links" data-in><a class="hf" href="https://huggingface.co/rlkit/trinkling-order"><img src="../../assets/research-in-public/trinkling-order/hf-logo.svg" alt="Hugging Face" width="26" height="24"><span>Model on Hugging Face<small>rlkit/trinkling-order</small></span></a> <a class="hf" href="https://huggingface.co/datasets/rlkit/orderagent-sft"><img src="../../assets/research-in-public/trinkling-order/hf-logo.svg" alt="Hugging Face" width="26" height="24"><span>Dataset on Hugging Face<small>rlkit/orderagent-sft</small></span></a> <a class="hf" href="../orderup/"><span>The environment<small>OrderUp</small></span></a></p>
+  </div>
+
+  <div class="wide">
+    <div class="stats" data-stagger>
+      <div class="stat"><b><small>$</small>69</b><span>in total: $54 of model API calls and about $15 of GPU time at rental prices</span></div>
+      <div class="stat"><b>5,000</b><span>simulated ordering conversations, generated for $49</span></div>
+      <div class="stat"><b>73<small> min</small></b><span>of training on one B200 GPU, in two stages</span></div>
+      <div class="stat"><b>97.3<small>%</small></b><span>of 480 held-out conversations end with the correct order</span></div>
+    </div>
+  </div>
+
+    <div class="col">
+      <h2 data-reveal>Where the last post left off</h2>
+      <p data-reveal>In <a href="../trinkling/">milestone 1</a> we cut Inkling 2 Mini<sup class="ref"><a href="#ref-1">[1]</a></sup> from 26.4B to 7.4B parameters without any training, and called the result Trinkling. It ran fast in vLLM<sup class="ref"><a href="#ref-2">[2]</a></sup>, but it was damaged: it agreed with the original on the next token only 61% of the time, and on maths problems it often fell into a loop and never finished.</p>
+      <p data-reveal>A pruned model needs training to be useful. General-purpose recovery is expensive, so we asked a narrower question: <strong>can the small model do one job well, cheaply?</strong> The job is taking a restaurant order by text: talk to the customer, look up the menu, keep a cart, read the order back, place it, and arrange payment, all through tool calls.</p>
+
+      <h2 data-reveal>What this milestone covers</h2>
+      <ol class="milestones" data-stagger>
+        <li><a href="#m1"><time datetime="2026-12-24">24 Dec</time><b>Build the OrderUp environment and generate data<small>5,000 conversations, 4,841 kept, $48.86</small></b><i>Step 1</i></a></li>
+        <li><a href="#m2"><time datetime="2026-12-24">24 Dec</time><b>Distil the original model into Trinkling<small>400 general steps, then 410 steps on order conversations</small></b><i>Step 2</i></a></li>
+        <li><a href="#m3"><time datetime="2026-12-24">24 Dec</time><b>Serve it and test it on held-out orders<small>97.3% correct orders, with more tool-call mistakes than the teacher</small></b><i>Step 3</i></a></li>
+      </ol>
+
+      <h2 data-reveal id="cost">What it cost</h2>
+      <p data-reveal>Every model call in the environment is logged with its token counts and priced per million tokens, so the API numbers below are sums over the episode logs, not estimates.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Item</th><th>What it bought</th><th class="n">Cost</th></tr></thead>
+          <tbody>
+            <tr><td>Agent for data generation</td><td>Inkling 2 Mini on a hosted API, 5,000 conversations</td><td class="n">$7.34</td></tr>
+            <tr><td>Customer for data generation</td><td>A GPT model playing the customer, 5,000 conversations</td><td class="n">$41.52</td></tr>
+            <tr><td>Trial runs while building the environment</td><td>104 conversations</td><td class="n">$0.92</td></tr>
+            <tr><td>Customer for evaluation</td><td>480 held-out conversations against the trained model</td><td class="n">$3.90</td></tr>
+            <tr><td>GPU time</td><td>About 1.8 hours of one B200, priced at $8.19 per hour</td><td class="n">about $15</td></tr>
+            <tr class="ours"><td>Total</td><td></td><td class="n">about $69</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>API prices per million input and output tokens: $0.15 and $0.50 for the agent, $2.20 and $11.00 for the customer. The GPU price is one provider's on-demand list price<sup class="ref"><a href="#ref-3">[3]</a></sup>; another lists $6.99<sup class="ref"><a href="#ref-4">[4]</a></sup>.</p>
+      <p data-reveal>Three things about this table need saying plainly.</p>
+      <ul data-reveal>
+        <li><strong>We did not pay for the GPU by the hour.</strong> Training ran on a university cluster allocation. The $15 is what the same hours would cost to rent, which is the number that matters to anyone repeating this.</li>
+        <li><strong>The 1.8 hours include the false starts.</strong> The two training runs that produced the model took 73 minutes. The rest is test runs, converting the teacher, and one run we threw away.</li>
+        <li><strong>Our own RTX 5090 is not counted.</strong> Pruning, serving and the evaluation's agent side ran on a card we own. The customer model is 85% of the data bill; the agent is cheap.</li>
+      </ul>
+
+      <p class="ms" id="m1" data-reveal>Step 1 · 24 Dec 2026</p>
+      <h2 data-reveal>An ordering environment, and 5,000 conversations from it</h2>
+      <p data-reveal>We built a small simulated restaurant and called it <a href="../orderup/">OrderUp</a>; it has <a href="../orderup/">its own post</a> with the tools, the customer scripts and the reward in detail. In short: 25 menu items with sizes and prices, a cart, and eight tools the agent can call (<code>search_menu</code>, <code>get_menu</code>, <code>add_item</code>, <code>update_item</code>, <code>remove_item</code>, <code>view_cart</code>, <code>place_order</code>, <code>send_payment_link</code>). No real customer or real order is involved anywhere.</p>
+      <ol class="steps" data-stagger>
+        <li><b>A scenario fixes what the customer wants.</b>Each conversation starts from a hidden target order, a persona, a way of paying, and sometimes a twist such as changing their mind or asking for a dish that is not served that day.</li>
+        <li><b>A GPT model plays the customer.</b>It sees the scenario and talks like a person placing an order. The agent never sees the scenario.</li>
+        <li><b>Inkling 2 Mini plays the agent.</b>This is the full 26.4B model, the one Trinkling was cut from. It thinks, calls tools, and replies.</li>
+        <li><b>The environment scores the result.</b>It compares the order placed and the payment handling with the hidden target, and counts tool calls it had to reject.</li>
+      </ol>
+      <p data-reveal>We ran 5,000 scenarios. The full model is very good at this job, which is what makes it a usable teacher.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th>Of 5,000 generated conversations</th><th class="n">Count</th><th class="n">Share</th></tr></thead>
+          <tbody>
+            <tr><td>Correct order placed</td><td class="n">4,991</td><td class="n">99.8%</td></tr>
+            <tr><td>At least one rejected tool call</td><td class="n">150</td><td class="n">3.0%</td></tr>
+            <tr><td>Customer gave up</td><td class="n">4</td><td class="n">0.1%</td></tr>
+            <tr class="ours"><td>Kept for training: right order, right payment, no rejected call</td><td class="n">4,841</td><td class="n">96.8%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-reveal>The kept conversations are split by target order into 3,859 for training, 514 for validation and 468 held out, so the same order never appears on two sides. A conversation is long: the median is about 3,700 tokens and the longest is about 10,100, because every menu lookup and cart update is part of it. About 30% of those tokens are the agent's own thinking, replies and tool calls, and only those are trained on.</p>
+
+      <p class="ms" id="m2" data-reveal>Step 2 · 24 Dec 2026</p>
+      <h2 data-reveal>Distilling the original model into Trinkling</h2>
+      <p data-reveal>We trained by distillation<sup class="ref"><a href="#ref-5">[5]</a></sup>. At every step both models read the same conversation. The full model is frozen. Trinkling is pushed to match the full model's probabilities for the next token, on the agent's turns only. The loss is the KL divergence between the two, so zero would mean Trinkling predicts exactly what the original does.</p>
+      <p data-reveal>Training ran in NVIDIA's NeMo AutoModel<sup class="ref"><a href="#ref-6">[6]</a></sup>, which has its own implementation of this architecture, on one B200 GPU. Both models sit on the same card: 144 GiB in use while training.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th></th><th class="n">Stage 1</th><th class="n">Stage 2</th></tr></thead>
+          <tbody>
+            <tr><td>Data</td><td class="n">General English chat and tool calls</td><td class="n">Order conversations</td></tr>
+            <tr><td>Steps</td><td class="n">400</td><td class="n">410</td></tr>
+            <tr><td>Conversations per step</td><td class="n">4, cut at 2,048 tokens</td><td class="n">1, up to 8,192 tokens</td></tr>
+            <tr><td>Wall time</td><td class="n">28 min</td><td class="n">45 min</td></tr>
+            <tr><td>Loss, first 25 steps</td><td class="n">1.14</td><td class="n">0.28</td></tr>
+            <tr><td>Loss, last 50 steps</td><td class="n">0.60</td><td class="n">0.10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>Loss is KL divergence from Inkling 2 Mini in nats per trained token. Learning rate 1e-5 after warm-up, 16-bit weights with 32-bit master copies in the optimizer.</p>
+      <h3 data-reveal>Making the pruned model loadable by NeMo AutoModel</h3>
+      <p data-reveal>AutoModel does not need its own copy of the weights. It reads the sizes of the model from <code>config.json</code>, and our pruned file already uses the released tensor names with the experts in 16 bits, which its loader accepts. So converting Trinkling is a matter of writing the right config next to the same weights:</p>
+      <ol class="steps" data-stagger>
+        <li><b>Start from the released config.</b>Take Inkling 2 Mini's <code>config.json</code>, not the one our pruning code wrote.</li>
+        <li><b>Change three numbers.</b><code>n_routed_experts</code> from 128 to 64, <code>num_experts_per_tok</code> from 8 to 4, and <code>intermediate_size</code> from 1,152 to 512.</li>
+        <li><b>Remove the quantization label.</b>Set <code>quantization_config</code> to null. The released model's experts are 4-bit and ours are 16-bit, so there is no quantization sidecar file either.</li>
+        <li><b>Drop the draft head.</b>Remove <code>mtp_config</code>. The speculative-decoding head was trained for the full model and is not part of ours.</li>
+        <li><b>Link the weights and copy the tokenizer.</b>No tensor is rewritten.</li>
+      </ol>
+      <p data-reveal>The teacher needed one conversion too. AutoModel can read the released 4-bit checkpoint, but it unpacks the whole model in system memory first. We unpacked it once on the GPU and saved it as 16-bit files (52.8 GB), with the same two config edits. After that both models load straight onto the GPU and the host needs about 17 GB.</p>
+
+      <h3 data-reveal>The recipe</h3>
+      <p data-reveal>Training is one YAML file run with the <code>automodel</code> command. These are the parts that matter:</p>
+<pre data-reveal>recipe: KnowledgeDistillationRecipeForNextTokenPrediction
+
+model:                       # the student, trained
+  pretrained_model_name_or_path: models/trinkling-64x512-automodel
+  dtype: bfloat16
+teacher_model:               # frozen
+  pretrained_model_name_or_path: models/Inkling-2-Mini-bf16-automodel
+  dtype: bfloat16
+
+kd_ratio: 1.0                # all of the loss is KL to the teacher
+kd_loss_fn:
+  _target_: nemo_automodel.components.loss.kd_loss.KDLoss
+  temperature: 1.0
+
+dataset:
+  _target_: nemo_automodel.components.datasets.llm.chat_dataset.ChatDataset
+  path_or_dataset_id: [data/orderagent/train.jsonl]
+  seq_length: 8192
+  padding: max_length        # one fixed shape, see below
+  chat_template: automodel/trinkling_chat_template.jinja
+
+optimizer:
+  _target_: transformer_engine.pytorch.optimizers.FusedAdam
+  lr: 1.0e-05
+  master_weights: true       # 32-bit copies of the 16-bit weights
+  master_weight_dtype: float32</pre>
+      <ul data-reveal>
+        <li><strong>Data format.</strong> One conversation per line in OpenAI chat format, with <code>tools</code>, assistant <code>tool_calls</code>, tool results and the agent's reasoning in its own field. The model's chat template turns these into its native tool tokens, and the loss covers the assistant turns only.</li>
+        <li><strong>Fixed length.</strong> The attention kernel is compiled for each sequence length. With lengths that vary from step to step, training stopped at the second step on a recompile limit, so every sequence is padded to one length.</li>
+        <li><strong>32-bit master weights.</strong> At a learning rate of 1e-5, an update is smaller than the gap between neighbouring 16-bit values of a typical weight, so a plain 16-bit optimizer would round most updates away. The optimizer keeps a 32-bit copy to accumulate them.</li>
+        <li><strong>Getting the model back out.</strong> AutoModel saves the text model it trained. We merge that with the untouched vision tower to get a complete checkpoint, then convert it to 4 bits for serving.</li>
+      </ul>
+
+      <h3 data-reveal>The two stages</h3>
+      <p data-reveal>Stage 1 is a short repair pass on general text: Tulu 3<sup class="ref"><a href="#ref-7">[7]</a></sup> filtered to English, mixed with tool-calling conversations converted from the Hermes function-calling set<sup class="ref"><a href="#ref-8">[8]</a></sup>. Stage 2 is the order data. Stage 2 saw 410 of the 3,859 training conversations, about 11% of one pass, because the GPU session ended.</p>
+    </div>
+
+    <figure class="wide" data-reveal style="max-width:960px">
+      <div class="frame"><img src="../../assets/research-in-public/trinkling-order/loss.png" alt="Two line charts of training loss against step. Left, stage 1 on general text: the loss falls from about 1.4 to about 0.6 over 400 steps. Right, stage 2 on order conversations: the loss falls from about 0.3 to about 0.1 over 410 steps." width="1836" height="641" loading="lazy"></div>
+      <figcaption><b>Figure 1.</b> Training loss in both stages. The faint line is each step and the solid line is the mean of the last 25. Each stage 2 step is a single conversation, which is why it is noisy. Both curves are training loss; we did not measure validation loss during these runs.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3 data-reveal>What went wrong on the way</h3>
+      <ul data-reveal>
+        <li><strong>The tool calls were silently dropped.</strong> The example chat template that ships with the training framework for this model leaves out tool declarations and tool calls. We would have trained an ordering agent on conversations with the orders removed. We switched to the model's released template.</li>
+        <li><strong>The released template then refused our data.</strong> It rejects tool-call arguments passed as text, which is how the framework passes them. We changed one check and verified that the output is identical to the released template, character for character.</li>
+        <li><strong>The teacher did not fit in memory.</strong> Loading the released 4-bit model needed about 118 GB of system memory, and our session had 32 GB. We converted it once to a 16-bit copy that loads straight onto the GPU.</li>
+        <li><strong>Stage 1 was killed at step 400.</strong> It was planned for 1,200 steps. Saving the optimizer state at the first checkpoint ran out of memory. The model weights had already been written, so we kept them and stopped saving optimizer state.</li>
+        <li><strong>Stage 2 ran out of time.</strong> It stopped at step 410 with a final save, minutes before the session ended.</li>
+      </ul>
+
+      <p class="ms" id="m3" data-reveal>Step 3 · 24 Dec 2026</p>
+      <h2 data-reveal>Serving it and testing it on held-out orders</h2>
+      <p data-reveal>We converted the trained model to the same 4-bit format as in milestone 1 (6.9 GB) and served it with vLLM on one RTX 5090, with tool calling and reasoning turned on. Then we put it in the environment in place of the full model and ran 480 scenarios whose target orders it had never seen, with the same GPT customer.</p>
+      <div class="table" data-reveal>
+        <table>
+          <thead><tr><th></th><th class="n">Trinkling, trained</th><th class="n">Inkling 2 Mini</th></tr></thead>
+          <tbody>
+            <tr><td>Parameters</td><td class="n">7.4B</td><td class="n">26.4B</td></tr>
+            <tr><td>Conversations</td><td class="n">480 held out</td><td class="n">5,000 generation</td></tr>
+            <tr class="ours"><td>Correct order placed</td><td class="n">97.3%</td><td class="n">99.8%</td></tr>
+            <tr><td>Payment handled correctly</td><td class="n">97.7%</td><td class="n">99.9%</td></tr>
+            <tr><td>Right order, right payment, no rejected tool call</td><td class="n">87.7%</td><td class="n">96.8%</td></tr>
+            <tr><td>Conversations with a rejected tool call</td><td class="n">10.0%</td><td class="n">3.0%</td></tr>
+            <tr><td>Conversations with a reply cut off by the token limit</td><td class="n">3.5%</td><td class="n">0%</td></tr>
+            <tr><td>Mean reward</td><td class="n">0.907</td><td class="n">0.942</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" data-reveal>The two columns are not the same scenarios: the full model's numbers come from the 5,000 conversations it generated, and Trinkling's from 480 held-out ones. The full model was allowed 8,192 tokens per reply and Trinkling 4,096.</p>
+      <p data-reveal>The small model places the right order almost as often as the model it was cut from. Where it is clearly worse is in how cleanly it gets there.</p>
+      <ul data-reveal>
+        <li><strong>More rejected tool calls.</strong> In one conversation in ten, the environment rejected at least one call, against one in thirty-three for the full model. The model usually recovers, which is why the order is still right.</li>
+        <li><strong>The loop is not gone.</strong> In 17 conversations a reply ran to the token limit. This is the failure we named in milestone 1, now rare instead of dominant.</li>
+        <li><strong>Seven conversations failed for a reason that is ours.</strong> They grew past the 16,384-token context we gave the server and were counted as failures. A larger setting would have let them continue.</li>
+      </ul>
+
+      <h3 data-reveal>What this does not show</h3>
+      <ul data-reveal>
+        <li><strong>No before-and-after.</strong> We did not run the untrained pruned model through the environment, so we cannot say how much of the 97% the training bought. This is the most important missing number.</li>
+        <li><strong>No validation loss for these runs.</strong> The loss curves are training loss. Every step was a conversation the model had not seen, which rules out memorising repeats, but that is not a held-out measurement.</li>
+        <li><strong>One restaurant.</strong> The held-out orders are new, but the menu, the tools and the customer model are the ones it trained on. Nothing here says it would take orders for a different menu.</li>
+        <li><strong>A simulated customer.</strong> Success is judged against a scenario that a model acted out. Real customers are less tidy.</li>
+        <li><strong>Single runs.</strong> One training run and one evaluation run, with sampling on. We have not measured the spread.</li>
+        <li><strong>Safety and out-of-domain requests are not evaluated.</strong> We have not tested how the agent treats a customer who is abusive, at risk, or trying to misuse it, or whether it declines requests that have nothing to do with ordering food. Every test conversation was a cooperative customer placing an order.</li>
+        <li><strong>The maths benchmarks were not rerun.</strong> Milestone 1 said the next test would be the same two benchmarks. We changed direction to a single job and have not gone back to them.</li>
+      </ul>
+
+      <h2 data-reveal id="conclusion">Conclusion</h2>
+      <p data-reveal>This milestone answers three questions.</p>
+      <ul data-reveal>
+        <li><strong>Can a pruned model be made useful for one job cheaply?</strong> For this job, yes. About $69 and 73 minutes of training gave a 7.4B model that places the correct order in 97.3% of held-out conversations, against 99.8% for the 26.4B model it came from.</li>
+        <li><strong>Where did the money go?</strong> Mostly into the simulated customer: $41.52 of the $48.86 data bill. The teacher's own output cost $7.34. GPU time was the smallest part.</li>
+        <li><strong>Is it as good as the original?</strong> No. A tool call is rejected in three times as many conversations, and it still loops occasionally. It gets the order right by recovering, not by being clean.</li>
+      </ul>
+      <p data-reveal><strong>Limitation.</strong> User safety and the rejection of out-of-domain prompts are yet to be evaluated. Until they are, this model should not be put in front of real customers.</p>
+      <p data-reveal>The model in this post has seen a ninth of the training data. A longer run over the rest is in progress, this time with validation loss measured as it goes; its GPU hours are not in the $69, which is the cost of the model evaluated here. After that, the same environment becomes the training signal: its reward can score the small model's own conversations, which is the reinforcement learning stage. The trained model is public at <a href="https://huggingface.co/rlkit/trinkling-order">huggingface.co/rlkit/trinkling-order</a>, with the 4-bit checkpoint for vLLM, the 16-bit weights, and the recipe above. The training conversations are public as <a href="https://huggingface.co/datasets/rlkit/orderagent-sft">rlkit/orderagent-sft</a>, and the environment is described in <a href="../orderup/">the OrderUp post</a>; its code is not public yet.</p>
+
+      <h2 data-reveal id="references">References</h2>
+      <ol class="refs" data-reveal>
+        <li id="ref-1">Thinking Machines Lab. <em>Inkling 2 Mini</em>. Model card, 2026. <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">huggingface.co/thinkingmachines/Inkling-2-Mini</a></li>
+        <li id="ref-2">W. Kwon, Z. Li, S. Zhuang, Y. Sheng, L. Zheng, C. H. Yu, J. E. Gonzalez, H. Zhang and I. Stoica. <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em>. SOSP, 2023. <a href="https://arxiv.org/abs/2309.06180">arXiv:2309.06180</a></li>
+        <li id="ref-3">Together AI. <em>NVIDIA HGX B200</em>. Pricing page, read 24 Dec 2026. <a href="https://www.together.ai/gpu/nvidia-hgx-b200">together.ai/gpu/nvidia-hgx-b200</a></li>
+        <li id="ref-4">Lambda. <em>AI cloud pricing</em>. Pricing page, read 24 Dec 2026. <a href="https://lambda.ai/pricing">lambda.ai/pricing</a></li>
+        <li id="ref-5">G. Hinton, O. Vinyals and J. Dean. <em>Distilling the Knowledge in a Neural Network</em>. arXiv preprint, 2015. <a href="https://arxiv.org/abs/1503.02531">arXiv:1503.02531</a></li>
+        <li id="ref-6">NVIDIA. <em>NeMo AutoModel</em>. Software, 2026. <a href="https://github.com/NVIDIA-NeMo/Automodel">github.com/NVIDIA-NeMo/Automodel</a></li>
+        <li id="ref-7">Allen Institute for AI. <em>Tulu 3 SFT Mixture</em>. Dataset, 2024. <a href="https://huggingface.co/datasets/allenai/tulu-3-sft-mixture">huggingface.co/datasets/allenai/tulu-3-sft-mixture</a></li>
+        <li id="ref-8">Nous Research. <em>Hermes Function Calling v1</em>. Dataset, 2024. <a href="https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1">huggingface.co/datasets/NousResearch/hermes-function-calling-v1</a></li>
+      </ol>
+
+      <h2 data-reveal id="cite">Cite this note</h2>
+<pre data-reveal>@misc{reddy2026trinklingorder,
+  title        = {Training a Restaurant Ordering Agent for \$69},
+  author       = {Reddy, Avinash},
+  year         = {2026},
+  month        = dec,
+  howpublished = {rlkit, Research in public},
+  url          = {https://rlkit.github.io/research-in-public/trinkling-order/}
+}</pre>
+      <p class="credit">This is a research note, not a peer-reviewed paper. All numbers are from single runs: training on one B200 GPU, serving on one RTX 5090 with vLLM 0.36.0rc1 (nightly).</p>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="in">
+    <a href="../../">rlkit</a>
+    <nav>
+      <a href="https://github.com/rlkit">GitHub</a>
+      <a href="https://huggingface.co/rlkit">Hugging Face</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import { animate, inView, scroll, stagger } from "https://cdn.jsdelivr.net/npm/motion@12/+esm";
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = [0.2, 0.8, 0.2, 1];
+
+scroll(animate(".progress", { scaleX: [0, 1] }, { ease: "linear" }));
+
+if (!reduced) {
+  animate("[data-in]", { opacity: [0, 1], y: [24, 0] }, { duration: 0.7, delay: stagger(0.08), ease });
+  animate(".glow.a", { x: [0, 90], y: [0, 50] }, { duration: 14, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+  animate(".glow.b", { x: [0, -70], y: [0, 70] }, { duration: 18, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" });
+
+  document.querySelectorAll("[data-reveal]").forEach((el) => {
+    el.style.opacity = 0;
+    inView(el, () => { animate(el, { opacity: [0, 1], y: [22, 0] }, { duration: 0.6, ease }); }, { amount: 0.15 });
+  });
+  document.querySelectorAll("[data-stagger]").forEach((group) => {
+    const items = Array.from(group.children);
+    items.forEach((item) => { item.style.opacity = 0; });
+    inView(group, () => { animate(items, { opacity: [0, 1], y: [22, 0] }, { duration: 0.55, delay: stagger(0.09), ease }); }, { amount: 0.15 });
+  });
+}
+</script>
+</body>
+</html>
